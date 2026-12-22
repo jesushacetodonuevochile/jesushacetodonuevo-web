@@ -1,0 +1,6 @@
+{
+  "name": "Jesús hace todo nuevo — Navidad",
+  "description": "Portal navideño interactivo de la Iglesia Adventista del Séptimo Día (ASACh) con cajas musicales en tonos azules, la historia bíblica del nacimiento y tarjetas Regala esperanza.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

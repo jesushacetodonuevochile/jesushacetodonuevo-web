@@ -1,0 +1,580 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Download,
+  Film,
+  Share2,
+} from 'lucide-react';
+import {
+  GOLDEN_EMBLEM_IMAGE,
+  SHARE_CARDS,
+  SHARE_CARD_CATEGORIES,
+  type NativityBox,
+  type ShareCardCategory,
+  type ShareCardItem,
+} from '../data/nativityBoxes';
+
+interface ShareCardsSectionProps {
+  boxes: NativityBox[];
+  onPlayCard: (box: NativityBox) => void;
+}
+
+const SPARKLES = Array.from({ length: 18 }, (_, i) => ({
+  x: ((i * 19 + 11) % 90) / 100 + 0.05,
+  y: ((i * 23 + 7) % 44) / 100 + 0.05,
+  r: 1.8 + (i % 3) * 1.4,
+  phase: i * 0.72,
+  drift: (i % 2 === 0 ? 1 : -1) * (10 + (i % 4) * 5),
+}));
+
+function loadImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+function wrapLines(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+): string[] {
+  const words = text.split(' ');
+  const lines: string[] = [];
+  let current = '';
+  for (const word of words) {
+    const test = current ? `${current} ${word}` : word;
+    if (ctx.measureText(test).width > maxWidth && current) {
+      lines.push(current);
+      current = word;
+    } else {
+      current = test;
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
+
+/** Shared high-resolution 9:16 card painter used for BOTH static PNG and animated 5-second video */
+function drawCardFrame(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  card: ShareCardItem,
+  bgImg: HTMLImageElement | null,
+  emblemImg: HTMLImageElement | null,
+  tSec: number,
+  animated: boolean
+) {
+  ctx.clearRect(0, 0, width, height);
+
+  // Subtle slow Ken Burns zoom during animation
+  const progress = animated ? Math.min(1, tSec / 5) : 1;
+  const zoom = animated ? 1 + Math.sin(progress * Math.PI * 0.5) * 0.045 : 1;
+
+  if (bgImg) {
+    ctx.save();
+    ctx.translate(width / 2, height * 0.58);
+    ctx.scale(zoom, zoom);
+    ctx.drawImage(bgImg, -width / 2, -height * 0.58, width, height);
+    ctx.restore();
+  } else {
+    const fallback = ctx.createLinearGradient(0, 0, 0, height);
+    fallback.addColorStop(0, '#071528');
+    fallback.addColorStop(1, '#05101F');
+    ctx.fillStyle = fallback;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  // Gentle top navy gradient veil so gold calligraphy pops with effortless legibility
+  const topVeil = ctx.createLinearGradient(0, 0, 0, height * 0.48);
+  topVeil.addColorStop(0, 'rgba(4, 14, 29, 0.78)');
+  topVeil.addColorStop(0.65, 'rgba(4, 14, 29, 0.34)');
+  topVeil.addColorStop(1, 'rgba(4, 14, 29, 0)');
+  ctx.fillStyle = topVeil;
+  ctx.fillRect(0, 0, width, height * 0.48);
+
+  // Twinkling golden stardust sparkles in the upper night sky
+  for (const s of SPARKLES) {
+    const twinkle = animated
+      ? 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(tSec * 2.4 + s.phase))
+      : 0.65;
+    const sx = s.x * width;
+    const sy = s.y * height - (animated ? progress * 24 : 0) + (animated ? Math.sin(tSec + s.phase) * 5 : 0);
+    ctx.save();
+    ctx.globalAlpha = twinkle;
+    ctx.fillStyle = '#F7DFA4';
+    ctx.shadowColor = '#DFB86B';
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.arc(sx, sy, s.r * (width / 720), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Official circular golden Seventh-day Adventist emblem in the top-right corner
+  if (emblemImg) {
+    const size = Math.round(width * 0.115);
+    const pad = Math.round(width * 0.055);
+    ctx.save();
+    ctx.shadowColor = 'rgba(223, 184, 107, 0.42)';
+    ctx.shadowBlur = 18;
+    ctx.drawImage(emblemImg, width - size - pad, pad, size, size);
+    ctx.restore();
+  }
+
+  // Subtle fade-and-rise animation on the text when recording the short video
+  const titleAlpha = animated ? Math.min(1, Math.max(0, (tSec - 0.15) / 0.85)) : 1;
+  const titleRise = animated ? (1 - titleAlpha) * 26 : 0;
+  const bodyAlpha = animated ? Math.min(1, Math.max(0, (tSec - 0.55) / 0.9)) : 1;
+  const bodyRise = animated ? (1 - bodyAlpha) * 22 : 0;
+
+  const scale = width / 1080;
+
+  // Flowing golden calligraphic headline (Great Vibes)
+  ctx.save();
+  ctx.globalAlpha = titleAlpha;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#F5DC9F';
+  ctx.shadowColor = 'rgba(4, 12, 24, 0.82)';
+  ctx.shadowBlur = 16 * scale;
+  const scriptSize = Math.round(98 * scale);
+  ctx.font = `400 ${scriptSize}px "Great Vibes", "Cormorant Garamond", cursive`;
+  const titleLines = wrapLines(ctx, card.scriptTitle, width - Math.round(130 * scale));
+  let ty = Math.round(285 * scale + titleRise * scale);
+  for (const line of titleLines) {
+    ctx.fillText(line, width / 2, ty);
+    ty += Math.round(104 * scale);
+  }
+  ctx.restore();
+
+  // Thin ornamental gold divider hairline
+  ctx.save();
+  ctx.globalAlpha = bodyAlpha * 0.72;
+  ctx.strokeStyle = '#DFB86B';
+  ctx.lineWidth = Math.max(1.5, 2.2 * scale);
+  const divY = ty - Math.round(52 * scale) + Math.round(bodyRise * scale);
+  ctx.beginPath();
+  ctx.moveTo(width / 2 - Math.round(90 * scale), divY);
+  ctx.lineTo(width / 2 + Math.round(90 * scale), divY);
+  ctx.stroke();
+  ctx.restore();
+
+  // Graceful editorial serif body message (Cormorant Garamond)
+  ctx.save();
+  ctx.globalAlpha = bodyAlpha;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#F5F7FC';
+  ctx.shadowColor = 'rgba(4, 12, 24, 0.85)';
+  ctx.shadowBlur = 12 * scale;
+  const bodySize = Math.round(44 * scale);
+  ctx.font = `400 italic ${bodySize}px "Cormorant Garamond", Georgia, serif`;
+  const bodyLines = wrapLines(ctx, card.body, width - Math.round(170 * scale));
+  let by = divY + Math.round(62 * scale);
+  for (const line of bodyLines) {
+    ctx.fillText(line, width / 2, by);
+    by += Math.round(58 * scale);
+  }
+  ctx.restore();
+
+  // Discreet bottom signature
+  ctx.save();
+  ctx.globalAlpha = 0.82;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#F0D79F';
+  ctx.font = `500 ${Math.round(25 * scale)}px "Manrope", sans-serif`;
+  ctx.fillText('jesushacetodonuevo.cl', width / 2, height - Math.round(62 * scale));
+  ctx.restore();
+}
+
+async function renderCardPngBlob(card: ShareCardItem): Promise<Blob | null> {
+  if (document.fonts) await document.fonts.ready;
+  const [bgImg, emblemImg] = await Promise.all([
+    loadImage(card.image),
+    loadImage(GOLDEN_EMBLEM_IMAGE),
+  ]);
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = 1920;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  drawCardFrame(ctx, 1080, 1920, card, bgImg, emblemImg, 5, false);
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+}
+
+async function renderCardVideoBlob(
+  card: ShareCardItem
+): Promise<{ blob: Blob; ext: string } | null> {
+  if (typeof MediaRecorder === 'undefined') return null;
+  if (document.fonts) await document.fonts.ready;
+  const [bgImg, emblemImg] = await Promise.all([
+    loadImage(card.image),
+    loadImage(GOLDEN_EMBLEM_IMAGE),
+  ]);
+
+  const width = 720;
+  const height = 1280;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx || typeof canvas.captureStream !== 'function') return null;
+
+  // Prefer MP4 where supported (best WhatsApp compatibility), otherwise clean WebM
+  const preferredTypes = [
+    'video/mp4;codecs=avc1',
+    'video/mp4',
+    'video/webm;codecs=vp9',
+    'video/webm',
+  ];
+  const mimeType = preferredTypes.find((t) => MediaRecorder.isTypeSupported(t)) ?? '';
+  const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+
+  const stream = canvas.captureStream(30);
+  const recorder = mimeType
+    ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 3_500_000 })
+    : new MediaRecorder(stream);
+
+  const chunks: BlobPart[] = [];
+  recorder.ondataavailable = (ev) => {
+    if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+  };
+
+  const done = new Promise<Blob | null>((resolve) => {
+    recorder.onstop = () => {
+      resolve(chunks.length ? new Blob(chunks, { type: mimeType || 'video/webm' }) : null);
+    };
+  });
+
+  recorder.start();
+  const durationMs = 4600;
+  const startTime = performance.now();
+
+  await new Promise<void>((resolve) => {
+    const tick = (now: number) => {
+      const elapsedSec = (now - startTime) / 1000;
+      drawCardFrame(ctx, width, height, card, bgImg, emblemImg, elapsedSec, true);
+      if (now - startTime >= durationMs) {
+        recorder.stop();
+        resolve();
+        return;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+
+  const blob = await done;
+  return blob ? { blob, ext } : null;
+}
+
+export function ShareCardsSection({ boxes, onPlayCard }: ShareCardsSectionProps) {
+  const [category, setCategory] = useState<ShareCardCategory | 'todas'>('todas');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [downloadingPngId, setDownloadingPngId] = useState<string | null>(null);
+  const [recordingId, setRecordingId] = useState<string | null>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [canPrev, setCanPrev] = useState(false);
+  const [canNext, setCanNext] = useState(true);
+
+  const visibleCards =
+    category === 'todas'
+      ? SHARE_CARDS
+      : SHARE_CARDS.filter((card) => card.category === category);
+
+  const updateScrollButtons = useCallback(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    setCanPrev(el.scrollLeft > 4);
+    setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    const el = trackRef.current;
+    if (el) el.scrollTo({ left: 0, behavior: 'auto' });
+    const id = window.requestAnimationFrame(updateScrollButtons);
+    return () => window.cancelAnimationFrame(id);
+  }, [category, updateScrollButtons]);
+
+  useEffect(() => {
+    window.addEventListener('resize', updateScrollButtons);
+    return () => window.removeEventListener('resize', updateScrollButtons);
+  }, [updateScrollButtons]);
+
+  const scrollTrack = (direction: -1 | 1) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const step = Math.max(260, el.clientWidth * 0.78);
+    el.scrollBy({ left: direction * step, behavior: 'smooth' });
+  };
+
+  const buildShareText = (card: ShareCardItem) =>
+    `${card.scriptTitle} ${card.body}\n\nJesús hace todo nuevo — Dale cuerda a la esperanza:\nhttps://jesushacetodonuevo.cl`;
+
+  const handleCopy = async (card: ShareCardItem) => {
+    try {
+      await navigator.clipboard.writeText(buildShareText(card));
+      setCopiedId(card.id);
+      window.setTimeout(() => setCopiedId((prev) => (prev === card.id ? null : prev)), 2200);
+    } catch {
+      // Ignore clipboard restriction
+    }
+  };
+
+  const triggerDownload = (url: string, filename: string, revoke: boolean) => {
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    if (revoke) window.setTimeout(() => URL.revokeObjectURL(url), 1800);
+  };
+
+  const handleDownloadPng = async (card: ShareCardItem) => {
+    setDownloadingPngId(card.id);
+    try {
+      const blob = await renderCardPngBlob(card);
+      if (blob) {
+        triggerDownload(URL.createObjectURL(blob), `tarjeta-${card.id}.png`, true);
+      } else {
+        triggerDownload(card.image, `tarjeta-${card.id}.jpg`, false);
+      }
+    } finally {
+      setDownloadingPngId(null);
+    }
+  };
+
+  const handleDownloadVideo = async (card: ShareCardItem) => {
+    setRecordingId(card.id);
+    try {
+      const result = await renderCardVideoBlob(card);
+      if (result) {
+        triggerDownload(
+          URL.createObjectURL(result.blob),
+          `tarjeta-animada-${card.id}.${result.ext}`,
+          true
+        );
+      } else {
+        await handleDownloadPng(card);
+      }
+    } finally {
+      setRecordingId(null);
+    }
+  };
+
+  return (
+    <section
+      id="tarjetas"
+      className="relative z-10 border-t border-[#E2D6C5] bg-[#F4EDE3] py-20 text-[#0C1E38] md:py-24"
+    >
+      <div className="mx-auto max-w-[1200px] px-6">
+        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <div className="max-w-2xl">
+            <p className="text-xs font-medium tracking-[0.16em] uppercase text-[#7D5A1C]">
+              Descarga gratis · Para compartir
+            </p>
+            <h2 className="mt-3 font-serif text-4xl font-medium leading-tight text-[#0C1E38] md:text-[44px]">
+              Regala esperanza esta Navidad
+            </h2>
+            <p className="mt-4 text-[15px] leading-relaxed text-[#3D4C61]">
+              Descarga gratis estas tarjetas en imagen o video animado y compártelas con
+              quien más quieres por WhatsApp o en tus estados.
+            </p>
+          </div>
+        </div>
+
+        {/* Compact header controls: category tabs + horizontal gallery arrows */}
+        <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-b border-[#0C1E38]/12 pb-4">
+          <div
+            role="tablist"
+            aria-label="Filtrar tarjetas por motivo"
+            className="flex flex-wrap items-center gap-2"
+          >
+            {SHARE_CARD_CATEGORIES.map((cat) => {
+              const active = category === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setCategory(cat.id)}
+                  className={`min-h-[36px] rounded-sm px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D5A1C] ${
+                    active
+                      ? 'bg-[#0C1E38] text-[#FAF6F0]'
+                      : 'border border-[#0C1E38]/20 text-[#2B3B52] hover:border-[#7D5A1C] hover:text-[#0C1E38]'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {visibleCards.length > 1 && (
+            <div className="flex items-center gap-2">
+              <span className="mr-1 text-xs text-[#59677A] tabular-nums">
+                {visibleCards.length} {visibleCards.length === 1 ? 'tarjeta' : 'tarjetas'}
+              </span>
+              <button
+                type="button"
+                onClick={() => scrollTrack(-1)}
+                disabled={!canPrev}
+                aria-label="Ver tarjetas anteriores"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#0C1E38]/22 text-[#0C1E38] transition-colors hover:border-[#7D5A1C] hover:bg-[#0C1E38] hover:text-[#FAF6F0] disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D5A1C]"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollTrack(1)}
+                disabled={!canNext}
+                aria-label="Ver más tarjetas"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#0C1E38]/22 text-[#0C1E38] transition-colors hover:border-[#7D5A1C] hover:bg-[#0C1E38] hover:text-[#FAF6F0] disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D5A1C]"
+              >
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Compact horizontal card gallery: 4 cards side-by-side on desktop, 3 on tablet */}
+        <div
+          ref={trackRef}
+          onScroll={updateScrollButtons}
+          className="mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [scrollbar-color:#b89552_transparent] [scrollbar-width:thin] sm:gap-5"
+        >
+          {visibleCards.map((card) => {
+            const linkedBox = boxes.find((b) => b.id === card.boxId);
+            const isCopied = copiedId === card.id;
+            const isPngBusy = downloadingPngId === card.id;
+            const isVideoBusy = recordingId === card.id;
+
+            return (
+              <article
+                key={card.id}
+                className="group flex w-[76%] shrink-0 snap-start flex-col overflow-hidden rounded-sm border border-[#B89552]/45 bg-[#071528] shadow-[0_16px_34px_-18px_rgba(12,30,56,0.42)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#B89552]/80 hover:shadow-[0_22px_42px_-18px_rgba(12,30,56,0.52)] sm:w-[46%] md:w-[31.2%] lg:w-[23.4%]"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (linkedBox) onPlayCard(linkedBox);
+                  }}
+                  aria-label={`Escuchar melodía de la tarjeta: ${card.scriptTitle}`}
+                  className="relative aspect-[5/7] w-full overflow-hidden bg-[#061326] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#DFB86B]"
+                >
+                  <img
+                    src={card.image}
+                    alt={`${card.scriptTitle} ${card.body}`}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover object-bottom transition-transform duration-700 ease-out group-hover:scale-[1.035]"
+                  />
+
+                  {/* Soft dark night sky veil for luxurious gold calligraphy readability */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-[58%] bg-gradient-to-b from-[#040E1D]/84 via-[#040E1D]/40 to-transparent"
+                  />
+
+                  {/* Subtle twinkling golden star dots on preview */}
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[42%]">
+                    {SPARKLES.slice(0, 6).map((s, i) => (
+                      <span
+                        key={i}
+                        className="stage-sparkle-mote absolute rounded-full bg-[#F8E2A8] shadow-[0_0_8px_rgba(248,226,168,0.9)]"
+                        style={{
+                          left: `${Math.round(s.x * 100)}%`,
+                          top: `${Math.round(s.y * 170)}%`,
+                          width: `${i % 2 === 0 ? 3 : 2}px`,
+                          height: `${i % 2 === 0 ? 3 : 2}px`,
+                          animationDelay: `${s.phase * 0.5}s`,
+                        }}
+                      />
+                    ))}
+                  </div>
+
+                  {/* Official circular golden Seventh-day Adventist emblem (top-right corner) */}
+                  <img
+                    src={GOLDEN_EMBLEM_IMAGE}
+                    alt="Emblema Iglesia Adventista del Séptimo Día"
+                    className="pointer-events-none absolute right-3 top-3 h-8 w-8 object-contain drop-shadow-[0_0_10px_rgba(223,184,107,0.45)]"
+                  />
+
+                  {/* Elegant two-tier typography inside the upper starry sky */}
+                  <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center px-3.5 pt-11 text-center">
+                    <p
+                      className="text-[26px] leading-[1.06] text-[#F5DC9F] drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]"
+                      style={{ fontFamily: 'var(--font-script)' }}
+                    >
+                      {card.scriptTitle}
+                    </p>
+                    <span className="mt-2 h-[1px] w-10 bg-[#DFB86B]/70" />
+                    <p className="mt-2 max-w-[210px] font-serif text-[13.5px] italic leading-snug text-[#F4F7FC] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                      {card.body}
+                    </p>
+                  </div>
+                </button>
+
+                {/* Crisp Export Actions: PNG · Animated Video · Copy · WhatsApp */}
+                <div className="flex items-center gap-1.5 border-t border-[#BAD4F5]/10 bg-[#071528] p-2.5">
+                  <button
+                    type="button"
+                    disabled={isPngBusy || isVideoBusy}
+                    onClick={() => void handleDownloadPng(card)}
+                    className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 rounded-sm border border-[#DFB86B]/45 px-2 text-[11px] font-medium text-[#F0D79F] transition-colors hover:bg-[#DFB86B] hover:text-[#061326] disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFB86B]"
+                  >
+                    <Download className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>{isPngBusy ? '...' : 'PNG'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={isVideoBusy || isPngBusy}
+                    onClick={() => void handleDownloadVideo(card)}
+                    title="Descargar tarjeta animada (5 segundos)"
+                    className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 rounded-sm bg-[#DFB86B] px-2 text-[11px] font-semibold text-[#061326] transition-colors hover:bg-[#E9C982] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F0D79F]"
+                  >
+                    <Film className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>{isVideoBusy ? '...' : 'Animada'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleCopy(card)}
+                    title="Copiar mensaje"
+                    aria-label={`Copiar mensaje: ${card.scriptTitle}`}
+                    className="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-sm border border-[#BAD4F5]/20 text-[#BFD2EA] transition-colors hover:border-[#DFB86B]/55 hover:text-[#F0D79F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFB86B]"
+                  >
+                    {isCopied ? (
+                      <Check className="h-3.5 w-3.5 text-[#DFB86B]" aria-hidden="true" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </button>
+
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(buildShareText(card))}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Compartir por WhatsApp"
+                    aria-label={`Compartir tarjeta por WhatsApp: ${card.scriptTitle}`}
+                    className="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-sm border border-[#BAD4F5]/20 text-[#BFD2EA] transition-colors hover:border-[#DFB86B]/55 hover:text-[#F0D79F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFB86B]"
+                  >
+                    <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
