@@ -577,10 +577,10 @@ class MusicBoxEngine {
    * Renders a Christmas music-box score directly into a stereo MediaStream
    * so animated share cards export with crisp celesta chimes + hall reverb.
    */
-  public createScoreCaptureStream(
+  public async createScoreCaptureStream(
     scoreId: string,
     durationSec: number
-  ): { stream: MediaStream; cleanup: () => void } | null {
+  ): Promise<{ stream: MediaStream; cleanup: () => void } | null> {
     if (typeof window === 'undefined') return null;
     const score = MELODY_SCORES[scoreId] ?? MELODY_SCORES.pesebre;
     const AudioCtx =
@@ -594,7 +594,11 @@ class MusicBoxEngine {
       return null;
     }
     if (ctx.state === 'suspended') {
-      void ctx.resume();
+      try {
+        await ctx.resume();
+      } catch {
+        // Proceed if resume rejects in restricted context
+      }
     }
 
     const dest = ctx.createMediaStreamDestination();
@@ -602,8 +606,8 @@ class MusicBoxEngine {
     const now = ctx.currentTime;
     const fadeStart = Math.max(0.4, durationSec - 0.85);
 
-    masterGain.gain.setValueAtTime(0.48, now);
-    masterGain.gain.setValueAtTime(0.48, now + fadeStart);
+    masterGain.gain.setValueAtTime(0.75, now);
+    masterGain.gain.setValueAtTime(0.75, now + fadeStart);
     masterGain.gain.linearRampToValueAtTime(0.0001, now + durationSec);
 
     // Warm concert hall reverb matching live playback
@@ -618,20 +622,23 @@ class MusicBoxEngine {
     const reverbNode = ctx.createConvolver();
     reverbNode.buffer = impulse;
     const reverbGain = ctx.createGain();
-    reverbGain.gain.value = 0.34;
+    reverbGain.gain.value = 0.38;
 
     masterGain.connect(dest);
     masterGain.connect(reverbNode);
     reverbNode.connect(reverbGain);
     reverbGain.connect(dest);
 
-    // Schedule steady nearly-inaudible carrier so browsers flush audio packets from frame 0
+    // Keep-alive oscillator wired to both destination & capture stream so Chrome/Safari pump audio frames from t=0
     const keepAlive = ctx.createOscillator();
-    const keepAliveGain = ctx.createGain();
-    keepAliveGain.gain.value = 0.00001;
-    keepAlive.connect(keepAliveGain).connect(dest);
+    const destKeepAliveGain = ctx.createGain();
+    const speakerKeepAliveGain = ctx.createGain();
+    destKeepAliveGain.gain.value = 0.00001;
+    speakerKeepAliveGain.gain.value = 0.00001;
+    keepAlive.connect(destKeepAliveGain).connect(dest);
+    keepAlive.connect(speakerKeepAliveGain).connect(ctx.destination);
     keepAlive.start(now);
-    keepAlive.stop(now + durationSec + 0.1);
+    keepAlive.stop(now + durationSec + 0.15);
 
     const scheduleTine = (startTime: number, freq: number, velocity: number, isBass: boolean) => {
       const noteDuration = isBass ? 2.6 : 2.1;

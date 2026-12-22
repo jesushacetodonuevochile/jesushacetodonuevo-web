@@ -179,13 +179,21 @@ function drawCardFrame(
   }
   ctx.restore();
 
-  // Discreet bottom signature
+  // Soft bottom vignette and clear site signature so every shared card shows its home
+  const bottomVeil = ctx.createLinearGradient(0, height - Math.round(145 * scale), 0, height);
+  bottomVeil.addColorStop(0, 'rgba(4, 14, 29, 0)');
+  bottomVeil.addColorStop(1, 'rgba(4, 14, 29, 0.72)');
+  ctx.fillStyle = bottomVeil;
+  ctx.fillRect(0, height - Math.round(145 * scale), width, Math.round(145 * scale));
+
   ctx.save();
-  ctx.globalAlpha = 0.82;
+  ctx.globalAlpha = 0.92;
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#F0D79F';
-  ctx.font = `500 ${Math.round(25 * scale)}px "Manrope", sans-serif`;
-  ctx.fillText('jesushacetodonuevo.cl', width / 2, height - Math.round(62 * scale));
+  ctx.fillStyle = '#F5DC9F';
+  ctx.shadowColor = 'rgba(4, 12, 24, 0.85)';
+  ctx.shadowBlur = 10 * scale;
+  ctx.font = `600 ${Math.round(28 * scale)}px "Manrope", sans-serif`;
+  ctx.fillText('jesushacetodonuevo.cl', width / 2, height - Math.round(52 * scale));
   ctx.restore();
 }
 
@@ -225,48 +233,60 @@ async function renderCardVideoBlob(
   if (!ctx || typeof canvas.captureStream !== 'function') return null;
 
   const videoStream = canvas.captureStream(30);
-  const audioCapture = musicBoxEngine.createScoreCaptureStream(card.boxId, durationSec);
+  const audioCapture = await musicBoxEngine.createScoreCaptureStream(card.boxId, durationSec);
   const audioTracks = audioCapture?.stream.getAudioTracks() ?? [];
   const combinedStream = new MediaStream([
     ...videoStream.getVideoTracks(),
     ...audioTracks,
   ]);
 
-  // Prefer MP4 with AAC audio when supported (best WhatsApp playback), otherwise WebM with Opus audio
-  const preferredWithAudio = [
+  // Only pick explicit audio+video MIME types (avoid bare 'video/mp4' or Opus-in-MP4 that QuickTime mutes)
+  const audioCandidates = [
     'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
     'video/mp4;codecs=avc1,mp4a.40.2',
-    'video/mp4',
     'video/webm;codecs=vp9,opus',
     'video/webm;codecs=vp8,opus',
     'video/webm',
-  ];
-  const preferredVideoOnly = [
-    'video/mp4;codecs=avc1',
-    'video/mp4',
-    'video/webm;codecs=vp9',
-    'video/webm',
-  ];
+  ].filter((t) => MediaRecorder.isTypeSupported(t));
 
-  let activeStream = combinedStream;
-  let mimeType =
-    (audioTracks.length ? preferredWithAudio : preferredVideoOnly).find((t) =>
-      MediaRecorder.isTypeSupported(t)
-    ) ?? '';
-
-  let recorder: MediaRecorder;
-  try {
-    recorder = mimeType
-      ? new MediaRecorder(activeStream, { mimeType, videoBitsPerSecond: 3_500_000 })
-      : new MediaRecorder(activeStream);
-  } catch {
-    activeStream = videoStream;
-    mimeType = preferredVideoOnly.find((t) => MediaRecorder.isTypeSupported(t)) ?? '';
-    recorder = mimeType
-      ? new MediaRecorder(activeStream, { mimeType, videoBitsPerSecond: 3_500_000 })
-      : new MediaRecorder(activeStream);
+  let recorder: MediaRecorder | null = null;
+  if (audioTracks.length > 0) {
+    for (const mime of audioCandidates) {
+      try {
+        recorder = new MediaRecorder(combinedStream, {
+          mimeType: mime,
+          videoBitsPerSecond: 3_500_000,
+          audioBitsPerSecond: 128_000,
+        });
+        break;
+      } catch {
+        recorder = null;
+      }
+    }
+    if (!recorder) {
+      try {
+        recorder = new MediaRecorder(combinedStream);
+      } catch {
+        recorder = null;
+      }
+    }
   }
-  const ext = (recorder.mimeType || mimeType).includes('mp4') ? 'mp4' : 'webm';
+
+  if (!recorder) {
+    audioCapture?.cleanup();
+    const fallbackMime = [
+      'video/mp4;codecs=avc1',
+      'video/mp4',
+      'video/webm;codecs=vp9',
+      'video/webm',
+    ].find((t) => MediaRecorder.isTypeSupported(t));
+    recorder = fallbackMime
+      ? new MediaRecorder(videoStream, { mimeType: fallbackMime, videoBitsPerSecond: 3_500_000 })
+      : new MediaRecorder(videoStream);
+  }
+
+  const resolvedMime = recorder.mimeType || 'video/webm';
+  const ext = resolvedMime.includes('mp4') ? 'mp4' : 'webm';
 
   const chunks: BlobPart[] = [];
   recorder.ondataavailable = (ev) => {
@@ -274,17 +294,13 @@ async function renderCardVideoBlob(
   };
 
   const done = new Promise<Blob | null>((resolve) => {
-    recorder.onstop = () => {
+    recorder!.onstop = () => {
       audioCapture?.cleanup();
-      resolve(
-        chunks.length
-          ? new Blob(chunks, { type: recorder.mimeType || mimeType || 'video/webm' })
-          : null
-      );
+      resolve(chunks.length ? new Blob(chunks, { type: resolvedMime }) : null);
     };
   });
 
-  recorder.start();
+  recorder.start(250);
   const startTime = performance.now();
 
   await new Promise<void>((resolve) => {
@@ -292,7 +308,7 @@ async function renderCardVideoBlob(
       const elapsedSec = (now - startTime) / 1000;
       drawCardFrame(ctx, width, height, card, bgImg, emblemImg, elapsedSec, true);
       if (now - startTime >= durationMs) {
-        recorder.stop();
+        recorder!.stop();
         resolve();
         return;
       }
@@ -408,7 +424,10 @@ export function ShareCardsSection() {
   };
 
   const buildShareText = (card: ShareCardItem) =>
-    `${card.scriptTitle} ${card.body}\n\nTe regalo esta tarjeta navideña:\n${getCardShareUrl(card.id)}`;
+    `Con mucho cariño para ti ✨\n\n*${card.scriptTitle}*\n${card.body}\n\nDescubre más tarjetas y la historia navideña en nuestro sitio:\n${getCardShareUrl(card.id)}`;
+
+  const buildImageShareCaption = (card: ShareCardItem) =>
+    `Con mucho cariño para ti ✨\n\n*${card.scriptTitle}*\n${card.body}\n\nMás tarjetas e historias en:\nhttps://jesushacetodonuevo.cl`;
 
   const handleCopy = async (card: ShareCardItem) => {
     try {
@@ -464,24 +483,28 @@ export function ShareCardsSection() {
 
   const handleShareCardNative = async (card: ShareCardItem) => {
     setSharingId(card.id);
+    const caption = buildImageShareCaption(card);
     try {
+      // Copy caption cleanly in case some mobile WhatsApp versions omit text when sharing image files
+      if (navigator.clipboard?.writeText) {
+        void navigator.clipboard.writeText(caption).catch(() => {});
+      }
       const blob = await renderCardPngBlob(card);
       if (blob) {
         const file = new File([blob], `tarjeta-${card.id}.png`, { type: 'image/png' });
         await navigator.share({
           files: [file],
-          title: card.scriptTitle,
-          text: `${card.scriptTitle} ${card.body}`,
+          title: `${card.scriptTitle} — Jesús hace todo nuevo`,
+          text: caption,
         });
         return;
       }
       await navigator.share({
-        title: card.scriptTitle,
-        text: `${card.scriptTitle} ${card.body}`,
+        title: `${card.scriptTitle} — Jesús hace todo nuevo`,
+        text: caption,
         url: getCardShareUrl(card.id),
       });
     } catch (err) {
-      // If user intentionally cancelled share sheet, stop quietly; otherwise open card-specific WhatsApp link
       if (err instanceof DOMException && err.name === 'AbortError') {
         return;
       }
