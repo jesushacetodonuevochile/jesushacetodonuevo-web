@@ -10,6 +10,7 @@ import { CandleReflectionSection } from './components/CandleReflectionSection';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { MiniPlayerBar } from './components/MiniPlayerBar';
+import { MinistryHighlightsSection } from './components/MinistryHighlightsSection';
 import { MusicBoxStageModal } from './components/MusicBoxStageModal';
 import { RotatingStoryStage } from './components/RotatingStoryStage';
 import { ShareCardsSection } from './components/ShareCardsSection';
@@ -450,6 +451,8 @@ export default function App() {
         />
 
         <CandleReflectionSection />
+
+        <MinistryHighlightsSection />
 
         <StoryTimelineSection
           boxes={NATIVITY_BOXES}

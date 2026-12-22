@@ -1,14 +1,10 @@
-import { useEffect, useState } from 'react';
 import {
   ArrowUpRight,
-  Check,
-  Download,
   Facebook,
   Globe,
   Instagram,
   MapPin,
   MessageCircle,
-  X,
   Youtube,
 } from 'lucide-react';
 
@@ -41,75 +37,7 @@ const OFFICIAL_RESOURCES = [
   },
 ];
 
-const BRAND_ASSETS = [
-  {
-    title: 'Foto de perfil (WhatsApp y YouTube)',
-    size: '800 × 800 px · Emblema dorado circular',
-    src: '/kit-marca/perfil-whatsapp-youtube.png',
-    filename: 'perfil-whatsapp-youtube.png',
-    aspect: 'aspect-square max-w-[220px] mx-auto',
-  },
-  {
-    title: 'Portada para WhatsApp Business',
-    size: '1920 × 1080 px · Horizontal',
-    src: '/kit-marca/portada-whatsapp-business.png',
-    filename: 'portada-whatsapp-business.png',
-    aspect: 'aspect-[16/9] w-full',
-  },
-  {
-    title: 'Banner para canal de YouTube',
-    size: '2560 × 1440 px · Zona segura móvil y TV',
-    src: '/kit-marca/banner-youtube.png',
-    filename: 'banner-youtube.png',
-    aspect: 'aspect-[16/9] w-full',
-  },
-];
-
 export function Footer() {
-  const [kitOpen, setKitOpen] = useState(false);
-  const [downloadingFile, setDownloadingFile] = useState<string | null>(null);
-  const [downloadedFile, setDownloadedFile] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!kitOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setKitOpen(false);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [kitOpen]);
-
-  const handleDownloadAsset = async (src: string, filename: string) => {
-    setDownloadingFile(filename);
-    try {
-      const response = await fetch(src);
-      if (!response.ok) throw new Error('download-failed');
-      const blob = await response.blob();
-      const objectUrl = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = objectUrl;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 2500);
-      setDownloadedFile(filename);
-      window.setTimeout(
-        () => setDownloadedFile((curr) => (curr === filename ? null : curr)),
-        2600
-      );
-    } catch {
-      const link = document.createElement('a');
-      link.href = src;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } finally {
-      setDownloadingFile(null);
-    }
-  };
-
   return (
     <footer className="relative z-10 border-t border-[#BAD4F5]/12 bg-[#050E1D] py-14">
       <div className="mx-auto max-w-[1200px] px-6">
@@ -200,104 +128,10 @@ export function Footer() {
         </div>
 
         <div className="mt-6 flex flex-col justify-between gap-3 border-t border-[#BAD4F5]/10 pt-5 text-xs text-[#7F98B8] sm:flex-row sm:items-center">
-          <div className="flex flex-wrap items-center gap-3">
-            <p>jesushacetodonuevo.cl · Sur Austral de Chile</p>
-            <button
-              type="button"
-              onClick={() => setKitOpen(true)}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-sm border border-[#DFB86B]/50 bg-[#DFB86B]/10 px-3 py-1.5 text-xs font-medium text-[#F0D79F] transition-colors hover:bg-[#DFB86B] hover:text-[#061326] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFB86B]"
-            >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Kit visual (WhatsApp y YouTube)</span>
-            </button>
-          </div>
+          <p>jesushacetodonuevo.cl · Sur Austral de Chile</p>
           <p>«He aquí, yo hago nuevas todas las cosas.» · Apocalipsis 21:5</p>
         </div>
       </div>
-
-      {kitOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Kit visual para WhatsApp y YouTube"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#040C1A]/85 p-4 backdrop-blur-sm"
-          onClick={() => setKitOpen(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-sm border border-[#DFB86B]/35 bg-[#08172B] p-6 shadow-2xl sm:p-8"
-          >
-            <div className="flex items-start justify-between gap-4 border-b border-[#BAD4F5]/12 pb-4">
-              <div>
-                <p className="text-xs uppercase tracking-[0.18em] text-[#DFB86B]">
-                  Descarga directa
-                </p>
-                <h3 className="mt-1 font-serif text-3xl text-[#F2F5FA]">
-                  Perfil y portadas unificadas
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-[#B6CAE2]">
-                  Pulsa «Descargar imagen» en cada una. Si estás viendo esto desde el
-                  panel de vista previa y no baja sola, haz clic derecho sobre la foto y
-                  elige «Guardar imagen como…».
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setKitOpen(false)}
-                aria-label="Cerrar"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-[#BAD4F5]/20 text-[#BFD2EA] transition-colors hover:border-[#DFB86B] hover:text-[#F0D79F]"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="mt-6 grid grid-cols-1 gap-6">
-              {BRAND_ASSETS.map((asset) => {
-                const isBusy = downloadingFile === asset.filename;
-                const isDone = downloadedFile === asset.filename;
-                return (
-                  <div
-                    key={asset.filename}
-                    className="rounded-sm border border-[#BAD4F5]/14 bg-[#061326]/80 p-4"
-                  >
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <p className="font-serif text-xl text-[#F2F5FA]">{asset.title}</p>
-                        <p className="text-xs text-[#9DB4D0]">{asset.size}</p>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => void handleDownloadAsset(asset.src, asset.filename)}
-                        className="inline-flex min-h-[38px] items-center gap-2 rounded-sm bg-[#DFB86B] px-4 py-1.5 text-xs font-semibold text-[#061326] transition-colors hover:bg-[#E9C982] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F0D79F]"
-                      >
-                        {isDone ? (
-                          <>
-                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Descargada</span>
-                          </>
-                        ) : (
-                          <>
-                            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>{isBusy ? 'Preparando...' : 'Descargar imagen'}</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                    <div className={`overflow-hidden rounded-sm border border-[#DFB86B]/20 ${asset.aspect}`}>
-                      <img
-                        src={asset.src}
-                        alt={asset.title}
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
     </footer>
   );
 }

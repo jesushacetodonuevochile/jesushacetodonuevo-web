@@ -617,30 +617,30 @@ export function ShareCardsSection() {
                   onClick={() => setSharedCardId(card.id)}
                   title="Ver tarjeta en grande"
                   aria-label={`Ver tarjeta en grande: ${card.scriptTitle}`}
-                  className="relative aspect-[5/7] w-full cursor-zoom-in overflow-hidden bg-[#061326] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#DFB86B]"
+                  className="relative aspect-[9/16] w-full cursor-zoom-in overflow-hidden bg-[#061326] text-left [container-type:inline-size] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#DFB86B]"
                 >
                   <img
                     src={card.image}
                     alt={`${card.scriptTitle} ${card.body}`}
                     referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover object-bottom transition-transform duration-700 ease-out group-hover:scale-[1.035]"
+                    className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                   />
 
-                  {/* Soft dark night sky veil for luxurious gold calligraphy readability */}
+                  {/* Soft dark night sky veil matching PNG export for clean gold calligraphy legibility */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-0 h-[58%] bg-gradient-to-b from-[#040E1D]/84 via-[#040E1D]/40 to-transparent"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-[48%] bg-gradient-to-b from-[#040E1D]/78 via-[#040E1D]/34 to-transparent"
                   />
 
-                  {/* Subtle twinkling golden star dots on preview */}
-                  <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[42%]">
+                  {/* Subtle twinkling golden star dots in the upper night sky */}
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[40%]">
                     {SPARKLES.slice(0, 6).map((s, i) => (
                       <span
                         key={i}
                         className="stage-sparkle-mote absolute rounded-full bg-[#F8E2A8] shadow-[0_0_8px_rgba(248,226,168,0.9)]"
                         style={{
                           left: `${Math.round(s.x * 100)}%`,
-                          top: `${Math.round(s.y * 170)}%`,
+                          top: `${Math.round(s.y * 165)}%`,
                           width: `${i % 2 === 0 ? 3 : 2}px`,
                           height: `${i % 2 === 0 ? 3 : 2}px`,
                           animationDelay: `${s.phase * 0.5}s`,
@@ -653,22 +653,31 @@ export function ShareCardsSection() {
                   <img
                     src={GOLDEN_EMBLEM_IMAGE}
                     alt="Emblema Iglesia Adventista del Séptimo Día"
-                    className="pointer-events-none absolute right-3 top-3 h-8 w-8 object-contain drop-shadow-[0_0_10px_rgba(223,184,107,0.45)]"
+                    className="pointer-events-none absolute right-[5.5cqw] top-[5.5cqw] h-[11.5cqw] w-[11.5cqw] object-contain drop-shadow-[0_0_10px_rgba(223,184,107,0.45)]"
                   />
 
-                  {/* Elegant two-tier typography inside the upper starry sky */}
-                  <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center px-3.5 pt-11 text-center">
+                  {/* Proportional two-tier typography anchored cleanly inside the upper sky */}
+                  <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center px-[6cqw] pt-[18.5cqw] text-center">
                     <p
-                      className="text-[26px] leading-[1.06] text-[#F5DC9F] drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]"
+                      className="text-[8.8cqw] leading-[1.06] text-[#F5DC9F] drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]"
                       style={{ fontFamily: 'var(--font-script)' }}
                     >
                       {card.scriptTitle}
                     </p>
-                    <span className="mt-2 h-[1px] w-10 bg-[#DFB86B]/70" />
-                    <p className="mt-2 max-w-[210px] font-serif text-[13.5px] italic leading-snug text-[#F4F7FC] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                    <span className="mt-[2.2cqw] h-[1px] w-[16.5cqw] bg-[#DFB86B]/72" />
+                    <p className="mt-[2.4cqw] max-w-[84cqw] font-serif text-[4cqw] italic leading-[1.32] text-[#F4F7FC] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
                       {card.body}
                     </p>
                   </div>
+
+                  {/* Soft bottom vignette & subtle site signature matching exported PNG */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[10%] bg-gradient-to-t from-[#040E1D]/72 to-transparent"
+                  />
+                  <span className="pointer-events-none absolute inset-x-0 bottom-[3cqw] text-center text-[2.6cqw] font-semibold tracking-wide text-[#F5DC9F]/92 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]">
+                    jesushacetodonuevo.cl
+                  </span>
                 </button>
 
                 {/* Crisp Export Actions: PNG · Animated Video · Copy · WhatsApp */}
@@ -749,7 +758,7 @@ export function ShareCardsSection() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative flex max-h-[92vh] w-full max-w-[390px] flex-col overflow-hidden rounded-sm border border-[#DFB86B]/45 bg-[#071528] text-[#F2F5FA] shadow-[0_32px_90px_-24px_rgba(0,0,0,0.95)]"
+            className="relative flex w-[min(90vw,340px,calc((88vh-84px)*9/16))] flex-col overflow-hidden rounded-sm border border-[#DFB86B]/45 bg-[#071528] text-[#F2F5FA] shadow-[0_32px_90px_-24px_rgba(0,0,0,0.95)]"
           >
             <button
               type="button"
@@ -760,35 +769,42 @@ export function ShareCardsSection() {
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
 
-            <div className="relative aspect-[5/7] w-full flex-1 overflow-hidden bg-[#061326]">
+            <div className="relative aspect-[9/16] w-full shrink-0 overflow-hidden bg-[#061326] [container-type:inline-size]">
               <img
                 src={sharedCard.image}
                 alt={`${sharedCard.scriptTitle} ${sharedCard.body}`}
                 referrerPolicy="no-referrer"
-                className="h-full w-full object-cover object-bottom"
+                className="h-full w-full object-cover object-center"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-[58%] bg-gradient-to-b from-[#040E1D]/84 via-[#040E1D]/40 to-transparent"
+                className="pointer-events-none absolute inset-x-0 top-0 h-[48%] bg-gradient-to-b from-[#040E1D]/78 via-[#040E1D]/34 to-transparent"
               />
               <img
                 src={GOLDEN_EMBLEM_IMAGE}
                 alt="Emblema Iglesia Adventista del Séptimo Día"
-                className="pointer-events-none absolute left-4 top-4 h-9 w-9 object-contain drop-shadow-[0_0_10px_rgba(223,184,107,0.45)]"
+                className="pointer-events-none absolute left-[5.5cqw] top-[5.5cqw] h-[11.5cqw] w-[11.5cqw] object-contain drop-shadow-[0_0_10px_rgba(223,184,107,0.45)]"
               />
-              <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center px-6 pt-14 text-center">
+              <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center px-[6cqw] pt-[18.5cqw] text-center">
                 <h3
                   id="shared-card-modal-title"
-                  className="text-4xl leading-[1.06] text-[#F5DC9F] drop-shadow-[0_2px_12px_rgba(0,0,0,0.88)]"
+                  className="text-[8.8cqw] leading-[1.06] text-[#F5DC9F] drop-shadow-[0_2px_12px_rgba(0,0,0,0.88)]"
                   style={{ fontFamily: 'var(--font-script)' }}
                 >
                   {sharedCard.scriptTitle}
                 </h3>
-                <span className="mt-2.5 h-[1px] w-12 bg-[#DFB86B]/75" />
-                <p className="mt-2.5 max-w-[270px] font-serif text-base italic leading-snug text-[#F4F7FC] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                <span className="mt-[2.2cqw] h-[1px] w-[16.5cqw] bg-[#DFB86B]/75" />
+                <p className="mt-[2.4cqw] max-w-[84cqw] font-serif text-[4cqw] italic leading-[1.32] text-[#F4F7FC] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
                   {sharedCard.body}
                 </p>
               </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[10%] bg-gradient-to-t from-[#040E1D]/72 to-transparent"
+              />
+              <span className="pointer-events-none absolute inset-x-0 bottom-[3cqw] text-center text-[2.6cqw] font-semibold tracking-wide text-[#F5DC9F]/92 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]">
+                jesushacetodonuevo.cl
+              </span>
             </div>
 
             <div className="shrink-0 border-t border-[#BAD4F5]/14 bg-[#071528] p-3.5">

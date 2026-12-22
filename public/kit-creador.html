@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Espacio de Equipo · Descargas — Jesús hace todo nuevo</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #061326;
+        color: #f2f5fa;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        line-height: 1.55;
+      }
+      .wrap {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 40px 20px 80px;
+      }
+      .notice {
+        border: 1px solid rgba(223, 184, 107, 0.4);
+        background: rgba(223, 184, 107, 0.1);
+        border-radius: 6px;
+        padding: 16px 20px;
+        margin-bottom: 32px;
+      }
+      .eyebrow {
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #dfb86b;
+        font-weight: 700;
+        margin: 0 0 6px;
+      }
+      h1 {
+        font-family: Georgia, serif;
+        font-size: clamp(26px, 4vw, 38px);
+        font-weight: 500;
+        margin: 0 0 8px;
+        color: #f2f5fa;
+      }
+      h2 {
+        font-family: Georgia, serif;
+        font-size: 24px;
+        font-weight: 500;
+        margin: 36px 0 14px;
+        color: #f5dc9f;
+        border-bottom: 1px solid rgba(186, 212, 245, 0.14);
+        padding-bottom: 8px;
+      }
+      p.sub {
+        margin: 0;
+        color: #b6cae2;
+        font-size: 14px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 20px;
+      }
+      .card {
+        background: #08172b;
+        border: 1px solid rgba(186, 212, 245, 0.16);
+        border-radius: 6px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .card h3 {
+        margin: 0;
+        font-size: 17px;
+        color: #f2f5fa;
+      }
+      .card small {
+        color: #9db4d0;
+        font-size: 12px;
+      }
+      video,
+      img.preview {
+        width: 100%;
+        border-radius: 4px;
+        border: 1px solid rgba(223, 184, 107, 0.25);
+        background: #040c1a;
+        max-height: 360px;
+        object-fit: contain;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: #dfb86b;
+        color: #061326;
+        border: none;
+        border-radius: 4px;
+        padding: 11px 16px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .btn:hover {
+        background: #e9c982;
+      }
+      .btn-sec {
+        background: transparent;
+        color: #f0d79f;
+        border: 1px solid rgba(223, 184, 107, 0.55);
+      }
+      .btn-sec:hover {
+        background: rgba(223, 184, 107, 0.12);
+      }
+      .copy-box {
+        background: #050f1f;
+        border: 1px solid rgba(186, 212, 245, 0.16);
+        border-radius: 4px;
+        padding: 14px;
+        white-space: pre-wrap;
+        font-size: 13px;
+        color: #dbe6f4;
+      }
+      .back-link {
+        display: inline-block;
+        margin-top: 12px;
+        color: #f0d79f;
+        font-size: 13px;
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="notice">
+        <p class="eyebrow">Solo para ti y tu equipo</p>
+        <h1>Descargas privadas de campaña</h1>
+        <p class="sub">
+          Este enlace es privado para descargar tus videos, imágenes y textos listos para redes.
+          El público que visita <strong>jesushacetodonuevo.cl</strong> no ve esta página.
+        </p>
+        <a class="back-link" href="/">← Volver al sitio público</a>
+      </div>
+
+      <h2>1. Videos «La Luz de Navidad» (3 minutos completos)</h2>
+      <div class="grid">
+        <div class="card">
+          <div>
+            <h3>YouTube Horizontal (16:9)</h3>
+            <small>1920 × 1080 px · MP4 con letra y música (termina justo al minuto 3)</small>
+          </div>
+          <video controls playsinline preload="metadata" poster="/kit-marca/portada-whatsapp-business.png">
+            <source src="/videos/la-luz-de-navidad-youtube-16x9.mp4" type="video/mp4" />
+          </video>
+          <button
+            class="btn"
+            onclick="downloadFile('/videos/la-luz-de-navidad-youtube-16x9.mp4', 'La_Luz_de_Navidad_YouTube_16x9.mp4', this)"
+          >
+            Descargar Video YouTube (16:9)
+          </button>
+        </div>
+
+        <div class="card">
+          <div>
+            <h3>Shorts y Reels Vertical (9:16)</h3>
+            <small>1080 × 1920 px · MP4 con letra arriba y música</small>
+          </div>
+          <video controls playsinline preload="metadata">
+            <source src="/videos/la-luz-de-navidad-shorts-9x16.mp4" type="video/mp4" />
+          </video>
+          <button
+            class="btn"
+            onclick="downloadFile('/videos/la-luz-de-navidad-shorts-9x16.mp4', 'La_Luz_de_Navidad_Shorts_Reels_9x16.mp4', this)"
+          >
+            Descargar Video Shorts / Reels (9:16)
+          </button>
+        </div>
+      </div>
+
+      <h2>2. Imagen promocional del sitio y Kit de marca</h2>
+      <div class="grid">
+        <div class="card">
+          <div>
+            <h3>Invitación visual del sitio para redes</h3>
+            <small>Muestra la página en computador y celular</small>
+          </div>
+          <img class="preview" src="/kit-marca/promo-redes-sitio-web.jpg" alt="Invitación sitio web" />
+          <button
+            class="btn"
+            onclick="downloadFile('/kit-marca/promo-redes-sitio-web.jpg', 'Invitacion_Jesus_Hace_Todo_Nuevo_Redes.jpg', this)"
+          >
+            Descargar imagen para redes
+          </button>
+        </div>
+
+        <div class="card">
+          <div>
+            <h3>Foto de perfil (WhatsApp y YouTube)</h3>
+            <small>800 × 800 px · Emblema dorado circular</small>
+          </div>
+          <img class="preview" src="/kit-marca/perfil-whatsapp-youtube.png" alt="Perfil oficial" />
+          <button
+            class="btn btn-sec"
+            onclick="downloadFile('/kit-marca/perfil-whatsapp-youtube.png', 'perfil-whatsapp-youtube.png', this)"
+          >
+            Descargar foto de perfil
+          </button>
+        </div>
+
+        <div class="card">
+          <div>
+            <h3>Portada WhatsApp Business</h3>
+            <small>1920 × 1080 px · Horizontal</small>
+          </div>
+          <img class="preview" src="/kit-marca/portada-whatsapp-business.png" alt="Portada WhatsApp" />
+          <button
+            class="btn btn-sec"
+            onclick="downloadFile('/kit-marca/portada-whatsapp-business.png', 'portada-whatsapp-business.png', this)"
+          >
+            Descargar portada WhatsApp
+          </button>
+        </div>
+
+        <div class="card">
+          <div>
+            <h3>Banner para canal de YouTube</h3>
+            <small>2560 × 1440 px · Zona segura móvil y TV</small>
+          </div>
+          <img class="preview" src="/kit-marca/banner-youtube.png" alt="Banner YouTube" />
+          <button
+            class="btn btn-sec"
+            onclick="downloadFile('/kit-marca/banner-youtube.png', 'banner-youtube.png', this)"
+          >
+            Descargar banner YouTube
+          </button>
+        </div>
+      </div>
+
+      <h2>3. Textos listos para copiar y pegar</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Para grupos de iglesia y WhatsApp</h3>
+          <div class="copy-box" id="copy-wa">✨ Dale cuerda a la esperanza, Jesús hace todo nuevo ✨
+
+En esta Navidad queremos regalarte un momento especial para recordar lo más importante. Entra a nuestro sitio, recorre la historia del nacimiento de Jesús como una cajita musical, escucha nuestro villancico y descarga gratis tus tarjetas navideñas animadas para saludar con cariño a tu familia y amigos. 💛🎶
+
+También puedes dejar un pedido de oración para que estemos orando por ti y por los tuyos.
+
+👉 Visítalo y compártelo aquí: https://jesushacetodonuevo.cl</div>
+          <button class="btn" onclick="copyText('copy-wa', this)">Copiar texto WhatsApp</button>
+        </div>
+
+        <div class="card">
+          <h3>Para Instagram y Facebook</h3>
+          <div class="copy-box" id="copy-ig">Esta Navidad, dale cuerda a la esperanza: Jesús hace todo nuevo ✨
+
+Te invitamos a vivir una experiencia navideña pensada para compartir en familia: recorre la historia bíblica escena por escena, canta con nuestro villancico La Luz de Navidad, descarga tarjetas gratis para tus seres queridos y únete en oración. 💛🌟
+
+Comparte este enlace con alguien que necesite esperanza hoy:
+🔗 https://jesushacetodonuevo.cl</div>
+          <button class="btn" onclick="copyText('copy-ig', this)">Copiar texto Redes</button>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      async function downloadFile(url, filename, btn) {
+        const original = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Descargando...';
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('err');
+          const blob = await res.blob();
+          const obj = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = obj;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(obj), 4000);
+          btn.textContent = '¡Listo en Descargas!';
+        } catch {
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          btn.textContent = original;
+        } finally {
+          setTimeout(() => {
+            btn.disabled = false;
+            btn.textContent = original;
+          }, 2200);
+        }
+      }
+
+      async function copyText(id, btn) {
+        const text = document.getElementById(id).textContent;
+        const original = btn.textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = '¡Texto copiado!';
+          setTimeout(() => {
+            btn.textContent = original;
+          }, 2000);
+        } catch {}
+      }
+    </script>
+  </body>
+</html>
