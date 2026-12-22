@@ -572,6 +572,141 @@ class MusicBoxEngine {
     }
     this.noteIndex = 0;
   }
+
+  /**
+   * Renders a Christmas music-box score directly into a stereo MediaStream
+   * so animated share cards export with crisp celesta chimes + hall reverb.
+   */
+  public createScoreCaptureStream(
+    scoreId: string,
+    durationSec: number
+  ): { stream: MediaStream; cleanup: () => void } | null {
+    if (typeof window === 'undefined') return null;
+    const score = MELODY_SCORES[scoreId] ?? MELODY_SCORES.pesebre;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return null;
+
+    const ctx = new AudioCtx();
+    if (typeof ctx.createMediaStreamDestination !== 'function') {
+      void ctx.close();
+      return null;
+    }
+    if (ctx.state === 'suspended') {
+      void ctx.resume();
+    }
+
+    const dest = ctx.createMediaStreamDestination();
+    const masterGain = ctx.createGain();
+    const now = ctx.currentTime;
+    const fadeStart = Math.max(0.4, durationSec - 0.85);
+
+    masterGain.gain.setValueAtTime(0.48, now);
+    masterGain.gain.setValueAtTime(0.48, now + fadeStart);
+    masterGain.gain.linearRampToValueAtTime(0.0001, now + durationSec);
+
+    // Warm concert hall reverb matching live playback
+    const reverbLength = Math.floor(ctx.sampleRate * 2.2);
+    const impulse = ctx.createBuffer(2, reverbLength, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = impulse.getChannelData(ch);
+      for (let i = 0; i < reverbLength; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / reverbLength, 2.8) * 0.3;
+      }
+    }
+    const reverbNode = ctx.createConvolver();
+    reverbNode.buffer = impulse;
+    const reverbGain = ctx.createGain();
+    reverbGain.gain.value = 0.34;
+
+    masterGain.connect(dest);
+    masterGain.connect(reverbNode);
+    reverbNode.connect(reverbGain);
+    reverbGain.connect(dest);
+
+    // Schedule steady nearly-inaudible carrier so browsers flush audio packets from frame 0
+    const keepAlive = ctx.createOscillator();
+    const keepAliveGain = ctx.createGain();
+    keepAliveGain.gain.value = 0.00001;
+    keepAlive.connect(keepAliveGain).connect(dest);
+    keepAlive.start(now);
+    keepAlive.stop(now + durationSec + 0.1);
+
+    const scheduleTine = (startTime: number, freq: number, velocity: number, isBass: boolean) => {
+      const noteDuration = isBass ? 2.6 : 2.1;
+      const osc1 = ctx.createOscillator();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(freq, startTime);
+
+      const osc2 = ctx.createOscillator();
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(freq * (isBass ? 2 : 3.005), startTime);
+
+      const osc3 = ctx.createOscillator();
+      osc3.type = 'sine';
+      osc3.frequency.setValueAtTime(freq * 4.01, startTime);
+
+      const gain1 = ctx.createGain();
+      const gain2 = ctx.createGain();
+      const gain3 = ctx.createGain();
+      const amp = (isBass ? 0.24 : 0.44) * velocity;
+
+      gain1.gain.setValueAtTime(0.0001, startTime);
+      gain1.gain.exponentialRampToValueAtTime(amp, startTime + 0.009);
+      gain1.gain.exponentialRampToValueAtTime(0.0001, startTime + noteDuration);
+
+      gain2.gain.setValueAtTime(0.0001, startTime);
+      gain2.gain.exponentialRampToValueAtTime(amp * (isBass ? 0.14 : 0.18), startTime + 0.005);
+      gain2.gain.exponentialRampToValueAtTime(0.0001, startTime + noteDuration * 0.42);
+
+      gain3.gain.setValueAtTime(0.0001, startTime);
+      gain3.gain.exponentialRampToValueAtTime(amp * (isBass ? 0.04 : 0.08), startTime + 0.004);
+      gain3.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.35);
+
+      osc1.connect(gain1).connect(masterGain);
+      osc2.connect(gain2).connect(masterGain);
+      osc3.connect(gain3).connect(masterGain);
+
+      osc1.start(startTime);
+      osc2.start(startTime);
+      osc3.start(startTime);
+      osc1.stop(startTime + noteDuration + 0.05);
+      osc2.stop(startTime + noteDuration * 0.46 + 0.05);
+      osc3.stop(startTime + 0.42);
+    };
+
+    const beatSec = 60 / score.bpm;
+    let cursor = 0.06;
+    let idx = 0;
+    while (cursor < durationSec - 0.15) {
+      const event = score.notes[idx % score.notes.length];
+      const freq = noteToFrequency(event.note);
+      if (freq) {
+        scheduleTine(now + cursor, freq, event.velocity ?? 0.9, false);
+      }
+      if (event.bass) {
+        const bassFreq = noteToFrequency(event.bass);
+        if (bassFreq) {
+          scheduleTine(now + cursor, bassFreq, 0.72, true);
+        }
+      }
+      cursor += Math.max(0.12, event.beats * beatSec);
+      idx += 1;
+    }
+
+    return {
+      stream: dest.stream,
+      cleanup: () => {
+        try {
+          keepAlive.stop();
+        } catch {
+          // Ignore already stopped oscillator
+        }
+        void ctx.close();
+      },
+    };
+  }
 }
 
 export const musicBoxEngine = new MusicBoxEngine();

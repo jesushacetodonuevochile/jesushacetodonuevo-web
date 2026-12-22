@@ -9,6 +9,7 @@ import {
   Share2,
   X,
 } from 'lucide-react';
+import { musicBoxEngine } from '../audio/musicBoxEngine';
 import {
   GOLDEN_EMBLEM_IMAGE,
   SHARE_CARDS,
@@ -70,7 +71,7 @@ function drawCardFrame(
   ctx.clearRect(0, 0, width, height);
 
   // Subtle slow Ken Burns zoom during animation
-  const progress = animated ? Math.min(1, tSec / 5) : 1;
+  const progress = animated ? Math.min(1, tSec / 6) : 1;
   const zoom = animated ? 1 + Math.sin(progress * Math.PI * 0.5) * 0.045 : 1;
 
   if (bgImg) {
@@ -215,26 +216,57 @@ async function renderCardVideoBlob(
 
   const width = 720;
   const height = 1280;
+  const durationMs = 6000;
+  const durationSec = durationMs / 1000;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx || typeof canvas.captureStream !== 'function') return null;
 
-  // Prefer MP4 where supported (best WhatsApp compatibility), otherwise clean WebM
-  const preferredTypes = [
+  const videoStream = canvas.captureStream(30);
+  const audioCapture = musicBoxEngine.createScoreCaptureStream(card.boxId, durationSec);
+  const audioTracks = audioCapture?.stream.getAudioTracks() ?? [];
+  const combinedStream = new MediaStream([
+    ...videoStream.getVideoTracks(),
+    ...audioTracks,
+  ]);
+
+  // Prefer MP4 with AAC audio when supported (best WhatsApp playback), otherwise WebM with Opus audio
+  const preferredWithAudio = [
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+    'video/mp4;codecs=avc1,mp4a.40.2',
+    'video/mp4',
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm',
+  ];
+  const preferredVideoOnly = [
     'video/mp4;codecs=avc1',
     'video/mp4',
     'video/webm;codecs=vp9',
     'video/webm',
   ];
-  const mimeType = preferredTypes.find((t) => MediaRecorder.isTypeSupported(t)) ?? '';
-  const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
 
-  const stream = canvas.captureStream(30);
-  const recorder = mimeType
-    ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 3_500_000 })
-    : new MediaRecorder(stream);
+  let activeStream = combinedStream;
+  let mimeType =
+    (audioTracks.length ? preferredWithAudio : preferredVideoOnly).find((t) =>
+      MediaRecorder.isTypeSupported(t)
+    ) ?? '';
+
+  let recorder: MediaRecorder;
+  try {
+    recorder = mimeType
+      ? new MediaRecorder(activeStream, { mimeType, videoBitsPerSecond: 3_500_000 })
+      : new MediaRecorder(activeStream);
+  } catch {
+    activeStream = videoStream;
+    mimeType = preferredVideoOnly.find((t) => MediaRecorder.isTypeSupported(t)) ?? '';
+    recorder = mimeType
+      ? new MediaRecorder(activeStream, { mimeType, videoBitsPerSecond: 3_500_000 })
+      : new MediaRecorder(activeStream);
+  }
+  const ext = (recorder.mimeType || mimeType).includes('mp4') ? 'mp4' : 'webm';
 
   const chunks: BlobPart[] = [];
   recorder.ondataavailable = (ev) => {
@@ -243,12 +275,16 @@ async function renderCardVideoBlob(
 
   const done = new Promise<Blob | null>((resolve) => {
     recorder.onstop = () => {
-      resolve(chunks.length ? new Blob(chunks, { type: mimeType || 'video/webm' }) : null);
+      audioCapture?.cleanup();
+      resolve(
+        chunks.length
+          ? new Blob(chunks, { type: recorder.mimeType || mimeType || 'video/webm' })
+          : null
+      );
     };
   });
 
   recorder.start();
-  const durationMs = 4600;
   const startTime = performance.now();
 
   await new Promise<void>((resolve) => {
@@ -476,8 +512,8 @@ export function ShareCardsSection() {
               Regala esperanza esta Navidad
             </h2>
             <p className="mt-4 text-[15px] leading-relaxed text-[#3D4C61]">
-              Descarga gratis estas tarjetas en imagen o video animado y compártelas con
-              quien más quieres por WhatsApp o en tus estados.
+              Descarga gratis estas tarjetas en imagen o video animado con villancico de cajita
+              musical y compártelas por WhatsApp o en tus estados.
             </p>
           </div>
         </div>
