@@ -6,7 +6,6 @@ import {
   Copy,
   Download,
   Film,
-  Play,
   Share2,
   X,
 } from 'lucide-react';
@@ -14,15 +13,9 @@ import {
   GOLDEN_EMBLEM_IMAGE,
   SHARE_CARDS,
   SHARE_CARD_CATEGORIES,
-  type NativityBox,
   type ShareCardCategory,
   type ShareCardItem,
 } from '../data/nativityBoxes';
-
-interface ShareCardsSectionProps {
-  boxes: NativityBox[];
-  onPlayCard: (box: NativityBox) => void;
-}
 
 const SPARKLES = Array.from({ length: 18 }, (_, i) => ({
   x: ((i * 19 + 11) % 90) / 100 + 0.05,
@@ -289,7 +282,7 @@ function detectInitialSharedCardId(): string | null {
   return SHARE_CARDS.some((c) => c.id === candidate) ? candidate : null;
 }
 
-export function ShareCardsSection({ boxes, onPlayCard }: ShareCardsSectionProps) {
+export function ShareCardsSection() {
   const [category, setCategory] = useState<ShareCardCategory | 'todas'>('todas');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [downloadingPngId, setDownloadingPngId] = useState<string | null>(null);
@@ -326,23 +319,31 @@ export function ShareCardsSection({ boxes, onPlayCard }: ShareCardsSectionProps)
     : null;
 
   useEffect(() => {
+    if (detectInitialSharedCardId()) {
+      document.getElementById('tarjetas')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, []);
+
+  const closeSharedCardModal = useCallback(() => {
+    setSharedCardId(null);
+    if (
+      window.location.pathname.includes('/tarjeta/') ||
+      window.location.search.includes('tarjeta=')
+    ) {
+      window.history.replaceState(null, '', '/#tarjetas');
+    }
+  }, []);
+
+  useEffect(() => {
     if (!sharedCardId) return;
-    const section = document.getElementById('tarjetas');
-    section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setSharedCardId(null);
-        window.history.replaceState(null, '', '/#tarjetas');
+        closeSharedCardModal();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [sharedCardId]);
-
-  const closeSharedCardModal = () => {
-    setSharedCardId(null);
-    window.history.replaceState(null, '', '/#tarjetas');
-  };
+  }, [sharedCardId, closeSharedCardModal]);
 
   const updateScrollButtons = useCallback(() => {
     const el = trackRef.current;
@@ -543,7 +544,6 @@ export function ShareCardsSection({ boxes, onPlayCard }: ShareCardsSectionProps)
           className="mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [scrollbar-color:#b89552_transparent] [scrollbar-width:thin] sm:gap-5"
         >
           {visibleCards.map((card) => {
-            const linkedBox = boxes.find((b) => b.id === card.boxId);
             const isCopied = copiedId === card.id;
             const isPngBusy = downloadingPngId === card.id;
             const isVideoBusy = recordingId === card.id;
@@ -555,11 +555,10 @@ export function ShareCardsSection({ boxes, onPlayCard }: ShareCardsSectionProps)
               >
                 <button
                   type="button"
-                  onClick={() => {
-                    if (linkedBox) onPlayCard(linkedBox);
-                  }}
-                  aria-label={`Escuchar melodía de la tarjeta: ${card.scriptTitle}`}
-                  className="relative aspect-[5/7] w-full overflow-hidden bg-[#061326] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#DFB86B]"
+                  onClick={() => setSharedCardId(card.id)}
+                  title="Ver tarjeta en grande"
+                  aria-label={`Ver tarjeta en grande: ${card.scriptTitle}`}
+                  className="relative aspect-[5/7] w-full cursor-zoom-in overflow-hidden bg-[#061326] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#DFB86B]"
                 >
                   <img
                     src={card.image}
@@ -680,29 +679,29 @@ export function ShareCardsSection({ boxes, onPlayCard }: ShareCardsSectionProps)
         </div>
       </div>
 
-      {/* Focused card modal when a visitor opens a direct shared card link (/tarjeta/<id>/) */}
+      {/* Focused enlarged card modal (when clicking any card or opening /tarjeta/<id>/) */}
       {sharedCard && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="shared-card-modal-title"
           onClick={closeSharedCardModal}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#030A15]/86 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#030A15]/88 p-4 backdrop-blur-md"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-md overflow-hidden rounded-sm border border-[#DFB86B]/45 bg-[#071528] text-[#F2F5FA] shadow-[0_32px_90px_-24px_rgba(0,0,0,0.95)]"
+            className="relative flex max-h-[92vh] w-full max-w-[390px] flex-col overflow-hidden rounded-sm border border-[#DFB86B]/45 bg-[#071528] text-[#F2F5FA] shadow-[0_32px_90px_-24px_rgba(0,0,0,0.95)]"
           >
             <button
               type="button"
               onClick={closeSharedCardModal}
-              aria-label="Cerrar tarjeta compartida"
+              aria-label="Cerrar vista de tarjeta"
               className="absolute right-3 top-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F0D79F]/35 bg-[#061326]/75 text-[#F2F5FA] transition-colors hover:border-[#DFB86B] hover:bg-[#DFB86B] hover:text-[#061326] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFB86B]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
 
-            <div className="relative aspect-[5/7] w-full overflow-hidden bg-[#061326]">
+            <div className="relative aspect-[5/7] w-full flex-1 overflow-hidden bg-[#061326]">
               <img
                 src={sharedCard.image}
                 alt={`${sharedCard.scriptTitle} ${sharedCard.body}`}
@@ -733,30 +732,13 @@ export function ShareCardsSection({ boxes, onPlayCard }: ShareCardsSectionProps)
               </div>
             </div>
 
-            <div className="space-y-2.5 border-t border-[#BAD4F5]/14 bg-[#071528] p-4">
-              {(() => {
-                const linked = boxes.find((b) => b.id === sharedCard.boxId);
-                return linked ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeSharedCardModal();
-                      onPlayCard(linked);
-                    }}
-                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-sm bg-[#DFB86B] px-4 py-2 text-xs font-semibold text-[#061326] transition-colors hover:bg-[#E9C982] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F0D79F]"
-                  >
-                    <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                    <span>Escuchar su cajita musical y narración</span>
-                  </button>
-                ) : null;
-              })()}
-
+            <div className="shrink-0 border-t border-[#BAD4F5]/14 bg-[#071528] p-3.5">
               <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"
                   disabled={downloadingPngId === sharedCard.id || recordingId === sharedCard.id}
                   onClick={() => void handleDownloadPng(sharedCard)}
-                  className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-sm border border-[#DFB86B]/45 px-2 text-xs font-medium text-[#F0D79F] transition-colors hover:bg-[#DFB86B] hover:text-[#061326] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFB86B]"
+                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-sm border border-[#DFB86B]/50 px-2.5 text-xs font-medium text-[#F0D79F] transition-colors hover:bg-[#DFB86B] hover:text-[#061326] disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFB86B]"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{downloadingPngId === sharedCard.id ? '...' : 'PNG'}</span>
@@ -766,7 +748,7 @@ export function ShareCardsSection({ boxes, onPlayCard }: ShareCardsSectionProps)
                   type="button"
                   disabled={recordingId === sharedCard.id || downloadingPngId === sharedCard.id}
                   onClick={() => void handleDownloadVideo(sharedCard)}
-                  className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-sm border border-[#DFB86B]/45 px-2 text-xs font-medium text-[#F0D79F] transition-colors hover:bg-[#DFB86B] hover:text-[#061326] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFB86B]"
+                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-sm bg-[#DFB86B] px-2.5 text-xs font-semibold text-[#061326] transition-colors hover:bg-[#E9C982] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F0D79F]"
                 >
                   <Film className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{recordingId === sharedCard.id ? '...' : 'Animada'}</span>
@@ -777,20 +759,20 @@ export function ShareCardsSection({ boxes, onPlayCard }: ShareCardsSectionProps)
                     type="button"
                     disabled={sharingId === sharedCard.id}
                     onClick={() => void handleShareCardNative(sharedCard)}
-                    className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-sm border border-[#BAD4F5]/25 px-2 text-xs font-medium text-[#D8E5F5] transition-colors hover:border-[#DFB86B]/55 hover:text-[#F0D79F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFB86B]"
+                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-sm border border-[#BAD4F5]/25 px-2.5 text-xs font-medium text-[#D8E5F5] transition-colors hover:border-[#DFB86B]/55 hover:text-[#F0D79F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFB86B]"
                   >
                     <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Enviar</span>
+                    <span>Compartir</span>
                   </button>
                 ) : (
                   <a
                     href={`https://wa.me/?text=${encodeURIComponent(buildShareText(sharedCard))}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-sm border border-[#BAD4F5]/25 px-2 text-xs font-medium text-[#D8E5F5] transition-colors hover:border-[#DFB86B]/55 hover:text-[#F0D79F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFB86B]"
+                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-sm border border-[#BAD4F5]/25 px-2.5 text-xs font-medium text-[#D8E5F5] transition-colors hover:border-[#DFB86B]/55 hover:text-[#F0D79F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFB86B]"
                   >
                     <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>WhatsApp</span>
+                    <span>Compartir</span>
                   </a>
                 )}
               </div>

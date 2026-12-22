@@ -437,13 +437,7 @@ export default function App() {
           </div>
         </section>
 
-        <ShareCardsSection
-          boxes={NATIVITY_BOXES}
-          onPlayCard={(box) => {
-            setStageBoxId(box.id);
-            startUnifiedExperience(box, false);
-          }}
-        />
+        <ShareCardsSection />
 
         <VideoShareSection
           finaleBox={NATIVITY_BOXES[NATIVITY_BOXES.length - 1]}
