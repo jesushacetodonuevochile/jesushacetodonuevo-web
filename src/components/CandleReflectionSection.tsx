@@ -8,9 +8,33 @@ interface PrayerNote {
   message: string;
   type: 'oracion' | 'gratitud' | 'estudio';
   createdAt: string;
+  prayerCount: number;
+}
+
+function PrayingHandsIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M12 4.5v10.5" />
+      <path d="M12 4.5c-.9 0-1.6.7-1.8 1.6L8.4 13.5l-2.6 2.8a1.4 1.4 0 0 0 .1 2l1.4 1.2a1.4 1.4 0 0 0 2-.1l2.7-3.2" />
+      <path d="M12 4.5c.9 0 1.6.7 1.8 1.6l1.8 7.4 2.6 2.8a1.4 1.4 0 0 1-.1 2l-1.4 1.2a1.4 1.4 0 0 1-2-.1L12 16.2" />
+      <path d="M12 1.8v1" />
+      <path d="M8.6 2.7l.6.8" />
+      <path d="M15.4 2.7l-.6.8" />
+    </svg>
+  );
 }
 
 const STORAGE_KEY = 'jhtn_asach_nuevo_comienzo_v1';
+const PRAYED_STORAGE_KEY = 'jhtn_asach_prayed_ids_v1';
 const CHRISTMAS_PRAYER_SCENE =
   '/src/assets/images/escena_navidad_mensaje_oracion_1797899031503.jpg';
 
@@ -28,6 +52,7 @@ const INITIAL_NOTES: PrayerNote[] = [
       'Oramos para que Jesús llene de paz, esperanza y un nuevo comienzo a cada hogar que visita este portal.',
     type: 'oracion',
     createdAt: 'Diciembre',
+    prayerCount: 4,
   },
   {
     id: 'seed-2',
@@ -36,6 +61,7 @@ const INITIAL_NOTES: PrayerNote[] = [
       'Agradecemos a Dios por acompañarnos todo este año y renovarnos cada día en su Palabra.',
     type: 'gratitud',
     createdAt: 'Diciembre',
+    prayerCount: 2,
   },
 ];
 
@@ -44,13 +70,36 @@ export function CandleReflectionSection() {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved) as PrayerNote[];
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        const parsed = JSON.parse(saved) as Partial<PrayerNote>[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((item) => ({
+            id: item.id ?? `nota-${Date.now()}`,
+            name: item.name ?? 'Visitante',
+            message: item.message ?? '',
+            type:
+              item.type === 'gratitud' || item.type === 'estudio' ? item.type : 'oracion',
+            createdAt: item.createdAt ?? 'Diciembre',
+            prayerCount: typeof item.prayerCount === 'number' ? item.prayerCount : 0,
+          }));
+        }
       }
     } catch {
       // Ignore storage errors
     }
     return INITIAL_NOTES;
+  });
+
+  const [prayedIds, setPrayedIds] = useState<string[]>(() => {
+    try {
+      const saved = window.localStorage.getItem(PRAYED_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as string[];
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return [];
   });
 
   const [wallFilter, setWallFilter] = useState<'todos' | PrayerNote['type']>('todos');
@@ -67,6 +116,14 @@ export function CandleReflectionSection() {
       // Ignore storage errors
     }
   }, [notes]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PRAYED_STORAGE_KEY, JSON.stringify(prayedIds));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [prayedIds]);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -88,6 +145,7 @@ export function CandleReflectionSection() {
       message: cleanMsg,
       type: noteType,
       createdAt: dateLabel,
+      prayerCount: 0,
     };
 
     setNotes((prev) => [newNote, ...prev].slice(0, 9));
@@ -99,8 +157,26 @@ export function CandleReflectionSection() {
     window.setTimeout(() => setSavedFlag(false), 3200);
   };
 
+  const handleTogglePray = (id: string) => {
+    const alreadyPrayed = prayedIds.includes(id);
+    setPrayedIds((prev) =>
+      alreadyPrayed ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+    setNotes((prev) =>
+      prev.map((note) =>
+        note.id === id
+          ? {
+              ...note,
+              prayerCount: Math.max(0, note.prayerCount + (alreadyPrayed ? -1 : 1)),
+            }
+          : note
+      )
+    );
+  };
+
   const handleRemove = (id: string) => {
     setNotes((prev) => prev.filter((item) => item.id !== id));
+    setPrayedIds((prev) => prev.filter((item) => item !== id));
   };
 
   const visibleNotes =
@@ -344,45 +420,78 @@ export function CandleReflectionSection() {
               </div>
 
               <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {visibleNotes.map((note) => (
-                  <article
-                    key={note.id}
-                    className="flex flex-col justify-between rounded-sm border border-[#DFB86B]/30 border-t-2 border-t-[#DFB86B] bg-[#FAF5EC] p-5 text-[#0C1E38] shadow-[0_12px_28px_-14px_rgba(0,0,0,0.75)] transition-transform duration-200 hover:-translate-y-0.5"
-                  >
-                    <div>
-                      <div className="mb-2.5 flex items-center justify-between text-[11px] font-semibold text-[#7D5A1C]">
-                        <span className="inline-flex items-center gap-1.5">
-                          {note.type === 'estudio' ? (
-                            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                          ) : (
-                            <Heart className="h-3.5 w-3.5" aria-hidden="true" />
+                {visibleNotes.map((note) => {
+                  const isPrayed = prayedIds.includes(note.id);
+                  return (
+                    <article
+                      key={note.id}
+                      className="flex flex-col justify-between rounded-sm border border-[#DFB86B]/30 border-t-2 border-t-[#DFB86B] bg-[#FAF5EC] p-5 text-[#0C1E38] shadow-[0_12px_28px_-14px_rgba(0,0,0,0.75)] transition-transform duration-200 hover:-translate-y-0.5"
+                    >
+                      <div>
+                        <div className="mb-2.5 flex items-center justify-between text-[11px] font-semibold text-[#7D5A1C]">
+                          <span className="inline-flex items-center gap-1.5">
+                            {note.type === 'estudio' ? (
+                              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : (
+                              <Heart className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                            {TYPE_LABELS[note.type]}
+                          </span>
+                          {note.id !== 'seed-1' && note.id !== 'seed-2' && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemove(note.id)}
+                              aria-label={`Quitar mensaje de ${note.name}`}
+                              className="rounded-sm p-1 text-[#6C7787] transition-colors hover:text-[#0C1E38] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D5A1C]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
                           )}
-                          {TYPE_LABELS[note.type]}
-                        </span>
-                        {note.id !== 'seed-1' && note.id !== 'seed-2' && (
-                          <button
-                            type="button"
-                            onClick={() => handleRemove(note.id)}
-                            aria-label={`Quitar mensaje de ${note.name}`}
-                            className="rounded-sm p-1 text-[#6C7787] transition-colors hover:text-[#0C1E38] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D5A1C]"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                        )}
+                        </div>
+
+                        <p className="font-serif text-[19px] leading-snug text-[#0C1E38]">
+                          «{note.message}»
+                        </p>
                       </div>
 
-                      <p className="font-serif text-[19px] leading-snug text-[#0C1E38]">
-                        «{note.message}»
-                      </p>
-                    </div>
+                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#0C1E38]/10 pt-3 text-xs text-[#59677A]">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <span className="truncate font-medium text-[#2B3B52]">{note.name}</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="shrink-0">{note.createdAt}</span>
+                        </div>
 
-                    <div className="mt-4 flex items-center gap-2 border-t border-[#0C1E38]/10 pt-3 text-xs text-[#59677A]">
-                      <span className="truncate font-medium text-[#2B3B52]">{note.name}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="shrink-0">{note.createdAt}</span>
-                    </div>
-                  </article>
-                ))}
+                        <button
+                          type="button"
+                          onClick={() => handleTogglePray(note.id)}
+                          aria-pressed={isPrayed}
+                          aria-label={
+                            isPrayed
+                              ? `Ya estás orando por ${note.name}. ${note.prayerCount} personas orando`
+                              : `Marcar que estás orando por ${note.name}. ${note.prayerCount} personas orando`
+                          }
+                          className={`inline-flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D5A1C] ${
+                            isPrayed
+                              ? 'border-[#7D5A1C] bg-[#7D5A1C] text-[#FAF6F0] shadow-sm'
+                              : 'border-[#0C1E38]/16 bg-white/70 text-[#2B3B52] hover:border-[#7D5A1C] hover:text-[#7D5A1C]'
+                          }`}
+                        >
+                          <PrayingHandsIcon className="h-3.5 w-3.5 shrink-0" />
+                          <span>{isPrayed ? 'Orando' : 'Orar'}</span>
+                          <span
+                            className={`inline-flex min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] tabular-nums ${
+                              isPrayed
+                                ? 'bg-[#FAF6F0]/22 text-[#FAF6F0]'
+                                : 'bg-[#0C1E38]/8 text-[#0C1E38]'
+                            }`}
+                          >
+                            {note.prayerCount}
+                          </span>
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             </div>
           </div>

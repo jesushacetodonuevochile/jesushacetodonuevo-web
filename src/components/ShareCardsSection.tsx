@@ -6,7 +6,9 @@ import {
   Copy,
   Download,
   Film,
+  Play,
   Share2,
+  X,
 } from 'lucide-react';
 import {
   GOLDEN_EMBLEM_IMAGE,
@@ -274,19 +276,73 @@ async function renderCardVideoBlob(
   return blob ? { blob, ext } : null;
 }
 
+function getCardShareUrl(cardId: string): string {
+  return `https://jesushacetodonuevo.cl/tarjeta/${cardId}/`;
+}
+
+function detectInitialSharedCardId(): string | null {
+  if (typeof window === 'undefined') return null;
+  const pathMatch = window.location.pathname.match(/\/tarjeta\/([^/]+)/);
+  const queryId = new URLSearchParams(window.location.search).get('tarjeta');
+  const candidate = pathMatch?.[1] ?? queryId;
+  if (!candidate) return null;
+  return SHARE_CARDS.some((c) => c.id === candidate) ? candidate : null;
+}
+
 export function ShareCardsSection({ boxes, onPlayCard }: ShareCardsSectionProps) {
   const [category, setCategory] = useState<ShareCardCategory | 'todas'>('todas');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [downloadingPngId, setDownloadingPngId] = useState<string | null>(null);
   const [recordingId, setRecordingId] = useState<string | null>(null);
+  const [sharingId, setSharingId] = useState<string | null>(null);
+  const [sharedCardId, setSharedCardId] = useState<string | null>(() =>
+    detectInitialSharedCardId()
+  );
   const trackRef = useRef<HTMLDivElement>(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(true);
+
+  const canShareImageFiles =
+    typeof navigator !== 'undefined' &&
+    typeof navigator.share === 'function' &&
+    typeof navigator.canShare === 'function' &&
+    (() => {
+      try {
+        return navigator.canShare({
+          files: [new File([''], 'tarjeta.png', { type: 'image/png' })],
+        });
+      } catch {
+        return false;
+      }
+    })();
 
   const visibleCards =
     category === 'todas'
       ? SHARE_CARDS
       : SHARE_CARDS.filter((card) => card.category === category);
+
+  const sharedCard = sharedCardId
+    ? SHARE_CARDS.find((card) => card.id === sharedCardId) ?? null
+    : null;
+
+  useEffect(() => {
+    if (!sharedCardId) return;
+    const section = document.getElementById('tarjetas');
+    section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSharedCardId(null);
+        window.history.replaceState(null, '', '/#tarjetas');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [sharedCardId]);
+
+  const closeSharedCardModal = () => {
+    setSharedCardId(null);
+    window.history.replaceState(null, '', '/#tarjetas');
+  };
 
   const updateScrollButtons = useCallback(() => {
     const el = trackRef.current;
@@ -315,7 +371,7 @@ export function ShareCardsSection({ boxes, onPlayCard }: ShareCardsSectionProps)
   };
 
   const buildShareText = (card: ShareCardItem) =>
-    `${card.scriptTitle} ${card.body}\n\nJesús hace todo nuevo — Dale cuerda a la esperanza:\nhttps://jesushacetodonuevo.cl`;
+    `${card.scriptTitle} ${card.body}\n\nTe regalo esta tarjeta navideña:\n${getCardShareUrl(card.id)}`;
 
   const handleCopy = async (card: ShareCardItem) => {
     try {
@@ -366,6 +422,41 @@ export function ShareCardsSection({ boxes, onPlayCard }: ShareCardsSectionProps)
       }
     } finally {
       setRecordingId(null);
+    }
+  };
+
+  const handleShareCardNative = async (card: ShareCardItem) => {
+    setSharingId(card.id);
+    try {
+      const blob = await renderCardPngBlob(card);
+      if (blob) {
+        const file = new File([blob], `tarjeta-${card.id}.png`, { type: 'image/png' });
+        await navigator.share({
+          files: [file],
+          title: card.scriptTitle,
+          text: `${card.scriptTitle} ${card.body}`,
+        });
+        return;
+      }
+      await navigator.share({
+        title: card.scriptTitle,
+        text: `${card.scriptTitle} ${card.body}`,
+        url: getCardShareUrl(card.id),
+      });
+    } catch (err) {
+      // If user intentionally cancelled share sheet, stop quietly; otherwise open card-specific WhatsApp link
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return;
+      }
+      const fallbackLink = document.createElement('a');
+      fallbackLink.href = `https://wa.me/?text=${encodeURIComponent(buildShareText(card))}`;
+      fallbackLink.target = '_blank';
+      fallbackLink.rel = 'noopener noreferrer';
+      document.body.appendChild(fallbackLink);
+      fallbackLink.click();
+      document.body.removeChild(fallbackLink);
+    } finally {
+      setSharingId(null);
     }
   };
 
@@ -559,22 +650,154 @@ export function ShareCardsSection({ boxes, onPlayCard }: ShareCardsSectionProps)
                     )}
                   </button>
 
-                  <a
-                    href={`https://wa.me/?text=${encodeURIComponent(buildShareText(card))}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="Compartir por WhatsApp"
-                    aria-label={`Compartir tarjeta por WhatsApp: ${card.scriptTitle}`}
-                    className="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-sm border border-[#BAD4F5]/20 text-[#BFD2EA] transition-colors hover:border-[#DFB86B]/55 hover:text-[#F0D79F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFB86B]"
-                  >
-                    <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
+                  {canShareImageFiles ? (
+                    <button
+                      type="button"
+                      disabled={sharingId === card.id || isPngBusy || isVideoBusy}
+                      onClick={() => void handleShareCardNative(card)}
+                      title="Enviar tarjeta por WhatsApp"
+                      aria-label={`Enviar tarjeta por WhatsApp: ${card.scriptTitle}`}
+                      className="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-sm border border-[#BAD4F5]/20 text-[#BFD2EA] transition-colors hover:border-[#DFB86B]/55 hover:text-[#F0D79F] disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFB86B]"
+                    >
+                      <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <a
+                      href={`https://wa.me/?text=${encodeURIComponent(buildShareText(card))}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Compartir esta tarjeta por WhatsApp"
+                      aria-label={`Compartir esta tarjeta por WhatsApp: ${card.scriptTitle}`}
+                      className="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-sm border border-[#BAD4F5]/20 text-[#BFD2EA] transition-colors hover:border-[#DFB86B]/55 hover:text-[#F0D79F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFB86B]"
+                    >
+                      <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  )}
                 </div>
               </article>
             );
           })}
         </div>
       </div>
+
+      {/* Focused card modal when a visitor opens a direct shared card link (/tarjeta/<id>/) */}
+      {sharedCard && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="shared-card-modal-title"
+          onClick={closeSharedCardModal}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#030A15]/86 p-4 backdrop-blur-md"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-md overflow-hidden rounded-sm border border-[#DFB86B]/45 bg-[#071528] text-[#F2F5FA] shadow-[0_32px_90px_-24px_rgba(0,0,0,0.95)]"
+          >
+            <button
+              type="button"
+              onClick={closeSharedCardModal}
+              aria-label="Cerrar tarjeta compartida"
+              className="absolute right-3 top-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#F0D79F]/35 bg-[#061326]/75 text-[#F2F5FA] transition-colors hover:border-[#DFB86B] hover:bg-[#DFB86B] hover:text-[#061326] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFB86B]"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <div className="relative aspect-[5/7] w-full overflow-hidden bg-[#061326]">
+              <img
+                src={sharedCard.image}
+                alt={`${sharedCard.scriptTitle} ${sharedCard.body}`}
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover object-bottom"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-[58%] bg-gradient-to-b from-[#040E1D]/84 via-[#040E1D]/40 to-transparent"
+              />
+              <img
+                src={GOLDEN_EMBLEM_IMAGE}
+                alt="Emblema Iglesia Adventista del Séptimo Día"
+                className="pointer-events-none absolute left-4 top-4 h-9 w-9 object-contain drop-shadow-[0_0_10px_rgba(223,184,107,0.45)]"
+              />
+              <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center px-6 pt-14 text-center">
+                <h3
+                  id="shared-card-modal-title"
+                  className="text-4xl leading-[1.06] text-[#F5DC9F] drop-shadow-[0_2px_12px_rgba(0,0,0,0.88)]"
+                  style={{ fontFamily: 'var(--font-script)' }}
+                >
+                  {sharedCard.scriptTitle}
+                </h3>
+                <span className="mt-2.5 h-[1px] w-12 bg-[#DFB86B]/75" />
+                <p className="mt-2.5 max-w-[270px] font-serif text-base italic leading-snug text-[#F4F7FC] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                  {sharedCard.body}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2.5 border-t border-[#BAD4F5]/14 bg-[#071528] p-4">
+              {(() => {
+                const linked = boxes.find((b) => b.id === sharedCard.boxId);
+                return linked ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeSharedCardModal();
+                      onPlayCard(linked);
+                    }}
+                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-sm bg-[#DFB86B] px-4 py-2 text-xs font-semibold text-[#061326] transition-colors hover:bg-[#E9C982] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F0D79F]"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                    <span>Escuchar su cajita musical y narración</span>
+                  </button>
+                ) : null;
+              })()}
+
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  disabled={downloadingPngId === sharedCard.id || recordingId === sharedCard.id}
+                  onClick={() => void handleDownloadPng(sharedCard)}
+                  className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-sm border border-[#DFB86B]/45 px-2 text-xs font-medium text-[#F0D79F] transition-colors hover:bg-[#DFB86B] hover:text-[#061326] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFB86B]"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{downloadingPngId === sharedCard.id ? '...' : 'PNG'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={recordingId === sharedCard.id || downloadingPngId === sharedCard.id}
+                  onClick={() => void handleDownloadVideo(sharedCard)}
+                  className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-sm border border-[#DFB86B]/45 px-2 text-xs font-medium text-[#F0D79F] transition-colors hover:bg-[#DFB86B] hover:text-[#061326] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFB86B]"
+                >
+                  <Film className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{recordingId === sharedCard.id ? '...' : 'Animada'}</span>
+                </button>
+
+                {canShareImageFiles ? (
+                  <button
+                    type="button"
+                    disabled={sharingId === sharedCard.id}
+                    onClick={() => void handleShareCardNative(sharedCard)}
+                    className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-sm border border-[#BAD4F5]/25 px-2 text-xs font-medium text-[#D8E5F5] transition-colors hover:border-[#DFB86B]/55 hover:text-[#F0D79F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFB86B]"
+                  >
+                    <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Enviar</span>
+                  </button>
+                ) : (
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(buildShareText(sharedCard))}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-sm border border-[#BAD4F5]/25 px-2 text-xs font-medium text-[#D8E5F5] transition-colors hover:border-[#DFB86B]/55 hover:text-[#F0D79F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFB86B]"
+                  >
+                    <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>WhatsApp</span>
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
