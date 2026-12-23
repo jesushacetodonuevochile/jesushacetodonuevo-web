@@ -357,7 +357,7 @@ export const SHARE_CARDS: ShareCardItem[] = [
     category: 'gracias',
     scriptTitle: 'Gracias por este año',
     body: 'de bendiciones junto a ti. Una de las más lindas fue tenerte cerca.',
-    image: '/src/assets/images/card_angel_9x16.jpg',
+    image: '/src/assets/images/card_angel_claro_9x16.jpg',
     boxId: 'angel',
   },
   {
@@ -365,7 +365,7 @@ export const SHARE_CARDS: ShareCardItem[] = [
     category: 'gracias',
     scriptTitle: 'Gracias por caminar conmigo',
     body: 'cuando el camino se puso difícil. Me hizo bien saber que podía contar contigo.',
-    image: '/src/assets/images/card_viaje_9x16.jpg',
+    image: '/src/assets/images/card_viaje_claro_9x16.jpg',
     boxId: 'viaje',
   },
   {
@@ -373,7 +373,7 @@ export const SHARE_CARDS: ShareCardItem[] = [
     category: 'gracias',
     scriptTitle: 'Gracias por hacerme reír',
     body: 'por escucharme y por acordarte de mí. Esas cosas hicieron más bonito mi año.',
-    image: '/src/assets/images/card_pastor_9x16.jpg',
+    image: '/src/assets/images/card_pastor_claro_9x16.jpg',
     boxId: 'pastor',
   },
   {
@@ -381,7 +381,7 @@ export const SHARE_CARDS: ShareCardItem[] = [
     category: 'gracias',
     scriptTitle: 'Pienso en tu valentía',
     body: 'Esta Navidad gracias por enseñarme a seguir confiando en Dios aun cuando hay preguntas.',
-    image: '/src/assets/images/card_maria_9x16.jpg',
+    image: '/src/assets/images/card_maria_claro_9x16.jpg',
     boxId: 'maria',
   },
   {
@@ -389,7 +389,7 @@ export const SHARE_CARDS: ShareCardItem[] = [
     category: 'bendicion',
     scriptTitle: 'Lo mejor para tu familia',
     body: 'Deseo de corazón que Dios les regale paz en casa, salud y muchos momentos juntos.',
-    image: '/src/assets/images/card_pesebre_9x16.jpg',
+    image: '/src/assets/images/card_pesebre_claro_9x16.jpg',
     boxId: 'pesebre',
   },
   {
@@ -397,7 +397,7 @@ export const SHARE_CARDS: ShareCardItem[] = [
     category: 'bendicion',
     scriptTitle: 'Que Dios provea',
     body: 'lo que tú y tu familia necesitan. Y que, mientras esperan, encuentren ánimo y manos dispuestas a ayudar.',
-    image: '/src/assets/images/card_jose_9x16.jpg',
+    image: '/src/assets/images/card_jose_claro_9x16.jpg',
     boxId: 'jose',
   },
   {
@@ -405,7 +405,7 @@ export const SHARE_CARDS: ShareCardItem[] = [
     category: 'bendicion',
     scriptTitle: 'Un abrazo esta Navidad',
     body: 'Mientras llega ese día, le pido a Dios que te cuide y llene tu hogar de paz.',
-    image: '/src/assets/images/card_sabios_9x16.jpg',
+    image: '/src/assets/images/card_sabios_claro_9x16.jpg',
     boxId: 'sabios',
   },
   {
@@ -413,7 +413,7 @@ export const SHARE_CARDS: ShareCardItem[] = [
     category: 'bendicion',
     scriptTitle: 'Te abrazo con cariño',
     body: 'Si esta Navidad extrañas a alguien, que Jesús te acompañe en los recuerdos y en los momentos de silencio.',
-    image: '/src/assets/images/card_nacimiento_9x16.jpg',
+    image: '/src/assets/images/card_nacimiento_claro_9x16.jpg',
     boxId: 'nacimiento',
   },
   {
@@ -421,7 +421,7 @@ export const SHARE_CARDS: ShareCardItem[] = [
     category: 'esperanza',
     scriptTitle: 'Que Jesús nazca en ti',
     body: 'esta Navidad y renueve tu esperanza para todo lo que está por venir.',
-    image: '/src/assets/images/card_pesebre_9x16.jpg',
+    image: '/src/assets/images/card_pesebre_claro_9x16.jpg',
     boxId: 'pesebre',
   },
 ];

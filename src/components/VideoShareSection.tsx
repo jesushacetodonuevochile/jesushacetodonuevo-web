@@ -14,9 +14,9 @@ interface VideoShareSectionProps {
   onTogglePlayFinale?: () => void;
 }
 
-/** Official ASACh channel links */
+/** Official video & ASACh channel links */
 const SOCIAL_LINKS = {
-  youtube: 'https://www.youtube.com/channel/UCO0AWusLJehculNjCwEEuvw',
+  youtubeVideo: 'https://www.youtube.com/watch?v=cYKDb9fDSqU',
   instagram: 'https://www.instagram.com/adventistas.asach/',
 };
 
@@ -24,12 +24,11 @@ export function VideoShareSection(_props: VideoShareSectionProps) {
   const [copiedLink, setCopiedLink] = useState(false);
 
   const shareMessage =
-    'Escucha «La Luz de Navidad — Jesús hace todo nuevo» y recorre este mensaje de esperanza ✨\nhttps://jesushacetodonuevo.cl';
+    'Escucha «La Luz de Navidad — Jesús hace todo nuevo» 🎶✨\nhttps://www.youtube.com/watch?v=cYKDb9fDSqU\n\nRecorre la historia completa y descarga tarjetas gratis en:\nhttps://jesushacetodonuevo.cl';
 
   const handleCopyShareLink = async () => {
     try {
-      const urlToCopy = SOCIAL_LINKS.youtube || 'https://jesushacetodonuevo.cl';
-      await navigator.clipboard.writeText(urlToCopy);
+      await navigator.clipboard.writeText(SOCIAL_LINKS.youtubeVideo);
       setCopiedLink(true);
       window.setTimeout(() => setCopiedLink(false), 2200);
     } catch {
@@ -90,13 +89,13 @@ export function VideoShareSection(_props: VideoShareSectionProps) {
 
           <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-[#BAD4F5]/12 pt-5">
             <a
-              href={SOCIAL_LINKS.youtube}
+              href={SOCIAL_LINKS.youtubeVideo}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 text-xs font-medium text-[#E7D3A3] transition-colors hover:text-[#F5DC9F]"
             >
               <Youtube className="h-4 w-4 text-[#DFB86B]" aria-hidden="true" />
-              <span>Ver en YouTube</span>
+              <span>Ver video en YouTube</span>
             </a>
 
             <a

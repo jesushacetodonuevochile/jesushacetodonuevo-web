@@ -148,12 +148,28 @@
         <a class="back-link" href="/">← Volver al sitio público</a>
       </div>
 
-      <h2>1. Videos «La Luz de Navidad» (3 minutos completos)</h2>
+      <h2>1. Videos listos para subir</h2>
       <div class="grid">
         <div class="card">
           <div>
-            <h3>YouTube Horizontal (16:9)</h3>
-            <small>1920 × 1080 px · MP4 con letra y música (termina justo al minuto 3)</small>
+            <h3>Reel Promocional del Sitio Web (9:16 · 44 seg)</h3>
+            <small>1080 × 1920 px · Con locución en español, subtítulos y música de cajita musical</small>
+          </div>
+          <video controls playsinline preload="metadata">
+            <source src="/videos/reel-promocional-sitio-9x16.mp4" type="video/mp4" />
+          </video>
+          <button
+            class="btn"
+            onclick="downloadFile('/videos/reel-promocional-sitio-9x16.mp4', 'Reel_Promocional_JesusHaceTodoNuevo_9x16.mp4', this)"
+          >
+            Descargar Reel del Sitio (9:16)
+          </button>
+        </div>
+
+        <div class="card">
+          <div>
+            <h3>Canción YouTube Horizontal (16:9 · 3 min)</h3>
+            <small>1920 × 1080 px · «La Luz de Navidad» con letra y música (termina al minuto 3)</small>
           </div>
           <video controls playsinline preload="metadata" poster="/kit-marca/portada-whatsapp-business.png">
             <source src="/videos/la-luz-de-navidad-youtube-16x9.mp4" type="video/mp4" />
@@ -168,8 +184,8 @@
 
         <div class="card">
           <div>
-            <h3>Shorts y Reels Vertical (9:16)</h3>
-            <small>1080 × 1920 px · MP4 con letra arriba y música</small>
+            <h3>Canción Shorts y Reels Vertical (9:16 · 3 min)</h3>
+            <small>1080 × 1920 px · «La Luz de Navidad» con letra arriba y música</small>
           </div>
           <video controls playsinline preload="metadata">
             <source src="/videos/la-luz-de-navidad-shorts-9x16.mp4" type="video/mp4" />
@@ -178,12 +194,90 @@
             class="btn"
             onclick="downloadFile('/videos/la-luz-de-navidad-shorts-9x16.mp4', 'La_Luz_de_Navidad_Shorts_Reels_9x16.mp4', this)"
           >
-            Descargar Video Shorts / Reels (9:16)
+            Descargar Canción Shorts / Reels (9:16)
           </button>
         </div>
       </div>
 
-      <h2>2. Imagen promocional del sitio y Kit de marca</h2>
+      <h2>2. Carrusel continuo para Instagram y Facebook (5 láminas · 4:5)</h2>
+      <p class="sub" style="margin-bottom: 16px;">
+        Cada lámina mide 1080 × 1350 px y encaja de forma continua al deslizar. Súbelas en orden del 1 al 5.
+      </p>
+      <div class="card" style="margin-bottom: 18px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+          <div>
+            <h3>Vista panorámica continua (láminas 1 a 5 unidas)</h3>
+            <small>Así fluye el pesebre y el paisaje continuo al ir deslizando cada imagen</small>
+          </div>
+          <button class="btn" onclick="downloadAllCarousel(this)">
+            Descargar las 5 láminas en orden
+          </button>
+        </div>
+        <img
+          src="/kit-marca/carrusel-completo-tira.png"
+          alt="Vista continua de las 5 láminas del carrusel"
+          style="width:100%; border-radius:4px; border:1px solid rgba(223,184,107,0.3); background:#040c1a;"
+        />
+      </div>
+
+      <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+        <div class="card">
+          <div>
+            <h3>Lámina 1 · Portada</h3>
+            <small>1080 × 1350 px (1/5)</small>
+          </div>
+          <img class="preview" src="/kit-marca/carrusel-1.png" alt="Carrusel lámina 1" />
+          <button class="btn btn-sec" onclick="downloadFile('/kit-marca/carrusel-1.png', 'Carrusel_01_Portada.png', this)">
+            Descargar Lámina 1
+          </button>
+        </div>
+
+        <div class="card">
+          <div>
+            <h3>Lámina 2 · Descubre el sitio</h3>
+            <small>1080 × 1350 px (2/5)</small>
+          </div>
+          <img class="preview" src="/kit-marca/carrusel-2.png" alt="Carrusel lámina 2" />
+          <button class="btn btn-sec" onclick="downloadFile('/kit-marca/carrusel-2.png', 'Carrusel_02_Descubre.png', this)">
+            Descargar Lámina 2
+          </button>
+        </div>
+
+        <div class="card">
+          <div>
+            <h3>Lámina 3 · ¿Qué encontrarás?</h3>
+            <small>1080 × 1350 px (3/5)</small>
+          </div>
+          <img class="preview" src="/kit-marca/carrusel-3.png" alt="Carrusel lámina 3" />
+          <button class="btn btn-sec" onclick="downloadFile('/kit-marca/carrusel-3.png', 'Carrusel_03_Que_Encontraras.png', this)">
+            Descargar Lámina 3
+          </button>
+        </div>
+
+        <div class="card">
+          <div>
+            <h3>Lámina 4 · ¿Cómo acceder?</h3>
+            <small>1080 × 1350 px (4/5)</small>
+          </div>
+          <img class="preview" src="/kit-marca/carrusel-4.png" alt="Carrusel lámina 4" />
+          <button class="btn btn-sec" onclick="downloadFile('/kit-marca/carrusel-4.png', 'Carrusel_04_Como_Acceder.png', this)">
+            Descargar Lámina 4
+          </button>
+        </div>
+
+        <div class="card">
+          <div>
+            <h3>Lámina 5 · Comparte esperanza</h3>
+            <small>1080 × 1350 px (5/5)</small>
+          </div>
+          <img class="preview" src="/kit-marca/carrusel-5.png" alt="Carrusel lámina 5" />
+          <button class="btn btn-sec" onclick="downloadFile('/kit-marca/carrusel-5.png', 'Carrusel_05_Comparte.png', this)">
+            Descargar Lámina 5
+          </button>
+        </div>
+      </div>
+
+      <h2>3. Imagen promocional del sitio y Kit de marca</h2>
       <div class="grid">
         <div class="card">
           <div>
@@ -242,7 +336,7 @@
         </div>
       </div>
 
-      <h2>3. Textos listos para copiar y pegar</h2>
+      <h2>4. Textos listos para copiar y pegar</h2>
       <div class="grid">
         <div class="card">
           <h3>Para grupos de iglesia y WhatsApp</h3>
@@ -257,14 +351,103 @@ También puedes dejar un pedido de oración para que estemos orando por ti y por
         </div>
 
         <div class="card">
-          <h3>Para Instagram y Facebook</h3>
-          <div class="copy-box" id="copy-ig">Esta Navidad, dale cuerda a la esperanza: Jesús hace todo nuevo ✨
+          <h3>Para el Post Carrusel (Instagram y Facebook)</h3>
+          <div class="copy-box" id="copy-ig">✨ Dale cuerda a la esperanza: Jesús hace todo nuevo ✨
 
-Te invitamos a vivir una experiencia navideña pensada para compartir en familia: recorre la historia bíblica escena por escena, canta con nuestro villancico La Luz de Navidad, descarga tarjetas gratis para tus seres queridos y únete en oración. 💛🌟
+Desliza las imágenes y descubre nuestro sitio web pensado para compartir en familia esta Navidad 💛🎄
 
-Comparte este enlace con alguien que necesite esperanza hoy:
-🔗 https://jesushacetodonuevo.cl</div>
-          <button class="btn" onclick="copyText('copy-ig', this)">Copiar texto Redes</button>
+En jesushacetodonuevo.cl podrás:
+🎁 Descargar tarjetas navideñas animadas gratis
+🎶 Recorrer la historia del nacimiento en cajitas musicales
+🙏 Dejar tu pedido para que oremos por ti
+🌟 Cantar juntos el villancico «La Luz de Navidad»
+
+Compártelo con alguien que hoy necesite esperanza 👉 https://jesushacetodonuevo.cl
+
+#JesusHaceTodoNuevo #NavidadConEsperanza #LaLuzDeNavidad #AdventistasChile #ASACh</div>
+          <button class="btn" onclick="copyText('copy-ig', this)">Copiar texto Carrusel</button>
+        </div>
+
+        <div class="card">
+          <h3>Para YouTube (Video horizontal 16:9)</h3>
+          <div class="copy-box" id="copy-yt">TÍTULO:
+La Luz de Navidad — Canción de Navidad (Con Letra) | Jesús hace todo nuevo
+
+DESCRIPCIÓN:
+✨ Dale cuerda a la esperanza: Jesús hace todo nuevo ✨
+
+Te compartimos este canto navideño para cantar en familia, en la iglesia o regalar un mensaje de paz a alguien que lo necesite hoy. Que la verdadera luz de la Navidad —Jesús— ilumine tu hogar y renueve tu esperanza.
+
+🎁 Descarga tarjetas navideñas animadas gratis, recorre la historia del pesebre como una cajita musical y deja tu pedido de oración en nuestro sitio:
+👉 https://jesushacetodonuevo.cl
+
+⛪ Campaña oficial: https://www.jesushacetodonuevo.com
+📍 Encuentra una Iglesia Adventista cerca de ti: https://iglesias.adventistas.org
+
+🎶 LETRA — «La Luz de Navidad»
+
+Campanas despiertan la noche serena,
+Jesús hace todo nuevo en la tierra.
+
+En un pesebre, pequeño y sencillo,
+la paz se hizo niño, la luz se acercó.
+María lo mira con dulce cariño,
+y el mundo en silencio su nombre escuchó.
+
+Desde los caminos llegaron viajeros,
+con manos abiertas y un canto de amor.
+Y bajo la estrella, pastores sinceros
+sintieron que el cielo latía alrededor.
+
+Jesús, Navidad, esperanza encendida,
+regalo de amor para toda la vida.
+Que en cada hogar nazca un gesto de bondad,
+Jesús, alegría, la luz de Navidad.
+
+Los niños comparten su pan y sus sueños,
+los grandes se acercan dejando el rencor.
+La mesa se llena de abrazos pequeños,
+y cada sonrisa parece una flor.
+
+No importa si afuera hace frío en la calle,
+si alguien está solo, lo vamos a hallar.
+Que el bien que comienza en un simple detalle
+se vuelva un camino para caminar.
+
+Jesús, Navidad, esperanza encendida,
+regalo de amor para toda la vida.
+Que en cada hogar nazca un gesto de bondad,
+Jesús, alegría, la luz de Navidad.
+
+Y si una lágrima cae en la noche,
+que encuentre una mano, un lugar, una voz.
+La estrella nos dice, sin prisa y sin reproche:
+el amor que se entrega nos acerca a Dios.
+
+Jesús, Navidad, esperanza encendida,
+regalo de amor para toda la vida.
+Que en cada hogar nazca un gesto de bondad,
+Jesús, alegría, la luz de Navidad.
+
+— Asociación Sur Austral de Chile (ASACh) · Iglesia Adventista del Séptimo Día
+
+#JesusHaceTodoNuevo #LaLuzDeNavidad #NavidadConEsperanza #CancionDeNavidad #AdventistasChile #ASACh</div>
+          <button class="btn" onclick="copyText('copy-yt', this)">Copiar copy YouTube</button>
+        </div>
+
+        <div class="card">
+          <h3>Para YouTube Shorts / Reels (Vertical 9:16)</h3>
+          <div class="copy-box" id="copy-shorts">TÍTULO (para Shorts):
+La Luz de Navidad ✨ Jesús hace todo nuevo (Con Letra) #Shorts
+
+DESCRIPCIÓN:
+✨ Que en cada hogar nazca un gesto de bondad: Jesús, alegría, la luz de Navidad.
+
+Comparte este canto con tu familia o amigos y vive la historia completa con tarjetas gratis para regalar en:
+👉 https://jesushacetodonuevo.cl
+
+#JesusHaceTodoNuevo #LaLuzDeNavidad #Navidad #Shorts #Villancico #Esperanza #AdventistasChile</div>
+          <button class="btn" onclick="copyText('copy-shorts', this)">Copiar copy Shorts / Reels</button>
         </div>
       </div>
     </main>
@@ -301,6 +484,40 @@ Comparte este enlace con alguien que necesite esperanza hoy:
             btn.textContent = original;
           }, 2200);
         }
+      }
+
+      async function downloadAllCarousel(btn) {
+        const slides = [
+          ['/kit-marca/carrusel-1.png', 'Carrusel_01_Portada.png'],
+          ['/kit-marca/carrusel-2.png', 'Carrusel_02_Descubre.png'],
+          ['/kit-marca/carrusel-3.png', 'Carrusel_03_Que_Encontraras.png'],
+          ['/kit-marca/carrusel-4.png', 'Carrusel_04_Como_Acceder.png'],
+          ['/kit-marca/carrusel-5.png', 'Carrusel_05_Comparte.png'],
+        ];
+        const original = btn.textContent;
+        btn.disabled = true;
+        for (let i = 0; i < slides.length; i++) {
+          btn.textContent = `Descargando ${i + 1} de 5...`;
+          const [url, filename] = slides[i];
+          try {
+            const res = await fetch(url);
+            const blob = await res.blob();
+            const obj = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = obj;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(obj), 4000);
+          } catch {}
+          await new Promise((r) => setTimeout(r, 380));
+        }
+        btn.textContent = '¡5 láminas descargadas!';
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.textContent = original;
+        }, 2400);
       }
 
       async function copyText(id, btn) {
