@@ -57,159 +57,60 @@ function wrapLines(
   return lines;
 }
 
-/** Shared high-resolution 9:16 card painter used for BOTH static PNG and animated 5-second video */
+/** Shared high-resolution 4:5 card painter used for BOTH static PNG and animated 6-second video */
 function drawCardFrame(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  card: ShareCardItem,
+  _card: ShareCardItem,
   bgImg: HTMLImageElement | null,
-  emblemImg: HTMLImageElement | null,
   tSec: number,
   animated: boolean
 ) {
   ctx.clearRect(0, 0, width, height);
 
-  // Subtle slow Ken Burns zoom during animation
-  const progress = animated ? Math.min(1, tSec / 6) : 1;
-  const zoom = animated ? 1 + Math.sin(progress * Math.PI * 0.5) * 0.045 : 1;
+  // Subtle gentle Ken Burns zoom during animated video export
+  const progress = animated ? Math.min(1, tSec / 6) : 0;
+  const zoom = animated ? 1 + Math.sin(progress * Math.PI * 0.5) * 0.032 : 1;
 
   if (bgImg) {
     ctx.save();
-    ctx.translate(width / 2, height * 0.58);
+    ctx.translate(width / 2, height * 0.55);
     ctx.scale(zoom, zoom);
-    ctx.drawImage(bgImg, -width / 2, -height * 0.58, width, height);
+    ctx.drawImage(bgImg, -width / 2, -height * 0.55, width, height);
     ctx.restore();
   } else {
-    const fallback = ctx.createLinearGradient(0, 0, 0, height);
-    fallback.addColorStop(0, '#FBF3E4');
-    fallback.addColorStop(1, '#F1DEC0');
-    ctx.fillStyle = fallback;
+    ctx.fillStyle = '#093135';
     ctx.fillRect(0, 0, width, height);
   }
 
-  // Gentle sunlit cream glow veil at the top so typography pops cleanly over soft gold & pastels
-  const topVeil = ctx.createLinearGradient(0, 0, 0, height * 0.44);
-  topVeil.addColorStop(0, 'rgba(255, 250, 240, 0.42)');
-  topVeil.addColorStop(0.65, 'rgba(255, 250, 240, 0.14)');
-  topVeil.addColorStop(1, 'rgba(255, 250, 240, 0)');
-  ctx.fillStyle = topVeil;
-  ctx.fillRect(0, 0, width, height * 0.44);
-
-  // Twinkling warm golden sparkles across the bright upper backdrop
-  for (const s of SPARKLES) {
-    const twinkle = animated
-      ? 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(tSec * 2.4 + s.phase))
-      : 0.72;
-    const sx = s.x * width;
-    const sy = s.y * height - (animated ? progress * 24 : 0) + (animated ? Math.sin(tSec + s.phase) * 5 : 0);
-    ctx.save();
-    ctx.globalAlpha = twinkle;
-    ctx.fillStyle = '#FFFDF6';
-    ctx.shadowColor = '#DFB86B';
-    ctx.shadowBlur = 14;
-    ctx.beginPath();
-    ctx.arc(sx, sy, s.r * (width / 720), 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+  // Subtle golden sparkle twinkle across stardust swoop & star during animation
+  if (animated) {
+    for (const s of SPARKLES) {
+      const twinkle = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(tSec * 2.8 + s.phase));
+      const sx = s.x * width;
+      const sy = (0.52 + s.y * 0.75) * height - progress * 14 + Math.sin(tSec + s.phase) * 4;
+      ctx.save();
+      ctx.globalAlpha = twinkle;
+      ctx.fillStyle = '#FFF3C4';
+      ctx.shadowColor = '#E7BA48';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(sx, sy, s.r * (width / 720), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
-
-  // Official circular golden Seventh-day Adventist emblem in the top-right corner
-  if (emblemImg) {
-    const size = Math.round(width * 0.115);
-    const pad = Math.round(width * 0.055);
-    ctx.save();
-    ctx.shadowColor = 'rgba(12, 33, 66, 0.24)';
-    ctx.shadowBlur = 16;
-    ctx.drawImage(emblemImg, width - size - pad, pad, size, size);
-    ctx.restore();
-  }
-
-  // Subtle fade-and-rise animation on the text when recording the short video
-  const titleAlpha = animated ? Math.min(1, Math.max(0, (tSec - 0.15) / 0.85)) : 1;
-  const titleRise = animated ? (1 - titleAlpha) * 26 : 0;
-  const bodyAlpha = animated ? Math.min(1, Math.max(0, (tSec - 0.55) / 0.9)) : 1;
-  const bodyRise = animated ? (1 - bodyAlpha) * 22 : 0;
-
-  const scale = width / 1080;
-
-  // Flowing burnished gold-bronze calligraphic headline (Great Vibes)
-  ctx.save();
-  ctx.globalAlpha = titleAlpha;
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#7C5010';
-  ctx.shadowColor = 'rgba(255, 251, 244, 0.92)';
-  ctx.shadowBlur = 12 * scale;
-  const scriptSize = Math.round(98 * scale);
-  ctx.font = `400 ${scriptSize}px "Great Vibes", "Cormorant Garamond", cursive`;
-  const titleLines = wrapLines(ctx, card.scriptTitle, width - Math.round(130 * scale));
-  let ty = Math.round(285 * scale + titleRise * scale);
-  for (const line of titleLines) {
-    ctx.fillText(line, width / 2, ty);
-    ty += Math.round(104 * scale);
-  }
-  ctx.restore();
-
-  // Thin ornamental warm gold divider hairline
-  ctx.save();
-  ctx.globalAlpha = bodyAlpha * 0.78;
-  ctx.strokeStyle = '#B5842C';
-  ctx.lineWidth = Math.max(1.5, 2.2 * scale);
-  const divY = ty - Math.round(52 * scale) + Math.round(bodyRise * scale);
-  ctx.beginPath();
-  ctx.moveTo(width / 2 - Math.round(90 * scale), divY);
-  ctx.lineTo(width / 2 + Math.round(90 * scale), divY);
-  ctx.stroke();
-  ctx.restore();
-
-  // Crisp royal navy editorial serif body message (Cormorant Garamond)
-  ctx.save();
-  ctx.globalAlpha = bodyAlpha;
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#0C2142';
-  ctx.shadowColor = 'rgba(255, 251, 244, 0.9)';
-  ctx.shadowBlur = 10 * scale;
-  const bodySize = Math.round(44 * scale);
-  ctx.font = `600 italic ${bodySize}px "Cormorant Garamond", Georgia, serif`;
-  const bodyLines = wrapLines(ctx, card.body, width - Math.round(170 * scale));
-  let by = divY + Math.round(62 * scale);
-  for (const line of bodyLines) {
-    ctx.fillText(line, width / 2, by);
-    by += Math.round(58 * scale);
-  }
-  ctx.restore();
-
-  // Luminous soft ivory bottom mist and crisp navy site signature
-  const bottomVeil = ctx.createLinearGradient(0, height - Math.round(140 * scale), 0, height);
-  bottomVeil.addColorStop(0, 'rgba(255, 249, 239, 0)');
-  bottomVeil.addColorStop(0.55, 'rgba(255, 249, 239, 0.58)');
-  bottomVeil.addColorStop(1, 'rgba(255, 249, 239, 0.88)');
-  ctx.fillStyle = bottomVeil;
-  ctx.fillRect(0, height - Math.round(140 * scale), width, Math.round(140 * scale));
-
-  ctx.save();
-  ctx.globalAlpha = 0.9;
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#0C2142';
-  ctx.shadowColor = 'rgba(255, 251, 244, 0.85)';
-  ctx.shadowBlur = 6 * scale;
-  ctx.font = `600 ${Math.round(28 * scale)}px "Manrope", sans-serif`;
-  ctx.fillText('jesushacetodonuevo.cl', width / 2, height - Math.round(48 * scale));
-  ctx.restore();
 }
 
 async function renderCardPngBlob(card: ShareCardItem): Promise<Blob | null> {
-  if (document.fonts) await document.fonts.ready;
-  const [bgImg, emblemImg] = await Promise.all([
-    loadImage(card.image),
-    loadImage(GOLDEN_EMBLEM_IMAGE),
-  ]);
+  const bgImg = await loadImage(card.image);
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
-  canvas.height = 1920;
+  canvas.height = 1350;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  drawCardFrame(ctx, 1080, 1920, card, bgImg, emblemImg, 5, false);
+  drawCardFrame(ctx, 1080, 1350, card, bgImg, 5, false);
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
 
@@ -217,14 +118,10 @@ async function renderCardVideoBlob(
   card: ShareCardItem
 ): Promise<{ blob: Blob; ext: string } | null> {
   if (typeof MediaRecorder === 'undefined') return null;
-  if (document.fonts) await document.fonts.ready;
-  const [bgImg, emblemImg] = await Promise.all([
-    loadImage(card.image),
-    loadImage(GOLDEN_EMBLEM_IMAGE),
-  ]);
+  const bgImg = await loadImage(card.image);
 
-  const width = 720;
-  const height = 1280;
+  const width = 864;
+  const height = 1080;
   const durationMs = 6000;
   const durationSec = durationMs / 1000;
   const canvas = document.createElement('canvas');
@@ -307,7 +204,7 @@ async function renderCardVideoBlob(
   await new Promise<void>((resolve) => {
     const tick = (now: number) => {
       const elapsedSec = (now - startTime) / 1000;
-      drawCardFrame(ctx, width, height, card, bgImg, emblemImg, elapsedSec, true);
+      drawCardFrame(ctx, width, height, card, bgImg, elapsedSec, true);
       if (now - startTime >= durationMs) {
         recorder!.stop();
         resolve();
@@ -611,37 +508,31 @@ export function ShareCardsSection() {
             return (
               <article
                 key={card.id}
-                className="group flex w-[76%] shrink-0 snap-start flex-col overflow-hidden rounded-sm border border-[#C9A66B]/55 bg-[#FBF4E8] shadow-[0_16px_34px_-18px_rgba(88,60,24,0.34)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#B5842C] hover:shadow-[0_22px_42px_-18px_rgba(88,60,24,0.45)] sm:w-[46%] md:w-[31.2%] lg:w-[23.4%]"
+                className="group flex w-[76%] shrink-0 snap-start flex-col overflow-hidden rounded-sm border border-[#DFB86B]/35 bg-[#072124] shadow-[0_18px_36px_-18px_rgba(4,20,22,0.55)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#DFB86B]/75 hover:shadow-[0_22px_42px_-18px_rgba(4,20,22,0.72)] sm:w-[46%] md:w-[31.2%] lg:w-[23.4%]"
               >
                 <button
                   type="button"
                   onClick={() => setSharedCardId(card.id)}
                   title="Ver tarjeta en grande"
                   aria-label={`Ver tarjeta en grande: ${card.scriptTitle}`}
-                  className="relative aspect-[9/16] w-full cursor-zoom-in overflow-hidden bg-[#FBF3E4] text-left [container-type:inline-size] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7C5010]"
+                  className="relative aspect-[4/5] w-full cursor-zoom-in overflow-hidden bg-[#093135] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#DFB86B]"
                 >
                   <img
                     src={card.image}
-                    alt={`${card.scriptTitle} ${card.body}`}
+                    alt={`${card.scriptTitle} — ${card.body}`}
                     referrerPolicy="no-referrer"
                     className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                   />
 
-                  {/* Soft sunlit cream glow veil matching PNG export */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-0 h-[44%] bg-gradient-to-b from-[#FFFAF0]/42 via-[#FFFAF0]/14 to-transparent"
-                  />
-
-                  {/* Subtle twinkling golden star flecks in the bright sky */}
-                  <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[40%]">
-                    {SPARKLES.slice(0, 6).map((s, i) => (
+                  {/* Subtle twinkling golden shimmer flecks over the stardust sweep */}
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-[18%] h-[30%]">
+                    {SPARKLES.slice(0, 7).map((s, i) => (
                       <span
                         key={i}
-                        className="stage-sparkle-mote absolute rounded-full bg-[#FFFDF6] shadow-[0_0_8px_rgba(223,184,107,0.95)]"
+                        className="stage-sparkle-mote absolute rounded-full bg-[#FFF5CC] shadow-[0_0_8px_rgba(231,186,72,0.95)]"
                         style={{
                           left: `${Math.round(s.x * 100)}%`,
-                          top: `${Math.round(s.y * 165)}%`,
+                          top: `${Math.round(s.y * 170)}%`,
                           width: `${i % 2 === 0 ? 3 : 2}px`,
                           height: `${i % 2 === 0 ? 3 : 2}px`,
                           animationDelay: `${s.phase * 0.5}s`,
@@ -649,36 +540,6 @@ export function ShareCardsSection() {
                       />
                     ))}
                   </div>
-
-                  {/* Official circular golden Seventh-day Adventist emblem (top-right corner) */}
-                  <img
-                    src={GOLDEN_EMBLEM_IMAGE}
-                    alt="Emblema Iglesia Adventista del Séptimo Día"
-                    className="pointer-events-none absolute right-[5.5cqw] top-[5.5cqw] h-[11.5cqw] w-[11.5cqw] object-contain drop-shadow-[0_2px_10px_rgba(12,33,66,0.22)]"
-                  />
-
-                  {/* Proportional two-tier typography anchored cleanly inside the upper light sky */}
-                  <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center px-[6cqw] pt-[18.5cqw] text-center">
-                    <p
-                      className="text-[8.8cqw] leading-[1.06] text-[#7C5010] drop-shadow-[0_1px_10px_rgba(255,251,244,0.95)]"
-                      style={{ fontFamily: 'var(--font-script)' }}
-                    >
-                      {card.scriptTitle}
-                    </p>
-                    <span className="mt-[2.2cqw] h-[1px] w-[16.5cqw] bg-[#B5842C]/80" />
-                    <p className="mt-[2.4cqw] max-w-[84cqw] font-serif text-[4cqw] font-semibold italic leading-[1.32] text-[#0C2142] drop-shadow-[0_1px_8px_rgba(255,251,244,0.92)]">
-                      {card.body}
-                    </p>
-                  </div>
-
-                  {/* Soft bottom ivory veil & crisp navy site signature matching exported PNG */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[10%] bg-gradient-to-t from-[#FFF9EF]/88 via-[#FFF9EF]/45 to-transparent"
-                  />
-                  <span className="pointer-events-none absolute inset-x-0 bottom-[2.8cqw] text-center text-[2.6cqw] font-semibold tracking-wide text-[#0C2142]/90">
-                    jesushacetodonuevo.cl
-                  </span>
                 </button>
 
                 {/* Crisp Export Actions: PNG · Animated Video · Copy · WhatsApp */}
@@ -759,7 +620,7 @@ export function ShareCardsSection() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative flex w-[min(90vw,340px,calc((88vh-84px)*9/16))] flex-col overflow-hidden rounded-sm border border-[#DFB86B]/45 bg-[#071528] text-[#F2F5FA] shadow-[0_32px_90px_-24px_rgba(0,0,0,0.95)]"
+            className="relative flex w-[min(92vw,440px,calc((88vh-84px)*4/5))] flex-col overflow-hidden rounded-sm border border-[#DFB86B]/45 bg-[#071528] text-[#F2F5FA] shadow-[0_32px_90px_-24px_rgba(0,0,0,0.95)]"
           >
             <button
               type="button"
@@ -770,42 +631,17 @@ export function ShareCardsSection() {
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
 
-            <div className="relative aspect-[9/16] w-full shrink-0 overflow-hidden bg-[#FBF3E4] [container-type:inline-size]">
+            <h3 id="shared-card-modal-title" className="sr-only">
+              {sharedCard.scriptTitle}
+            </h3>
+
+            <div className="relative aspect-[4/5] w-full shrink-0 overflow-hidden bg-[#093135]">
               <img
                 src={sharedCard.image}
-                alt={`${sharedCard.scriptTitle} ${sharedCard.body}`}
+                alt={`${sharedCard.scriptTitle} — ${sharedCard.body}`}
                 referrerPolicy="no-referrer"
                 className="h-full w-full object-cover object-center"
               />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-[44%] bg-gradient-to-b from-[#FFFAF0]/42 via-[#FFFAF0]/14 to-transparent"
-              />
-              <img
-                src={GOLDEN_EMBLEM_IMAGE}
-                alt="Emblema Iglesia Adventista del Séptimo Día"
-                className="pointer-events-none absolute left-[5.5cqw] top-[5.5cqw] h-[11.5cqw] w-[11.5cqw] object-contain drop-shadow-[0_2px_10px_rgba(12,33,66,0.22)]"
-              />
-              <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center px-[6cqw] pt-[18.5cqw] text-center">
-                <h3
-                  id="shared-card-modal-title"
-                  className="text-[8.8cqw] leading-[1.06] text-[#7C5010] drop-shadow-[0_1px_10px_rgba(255,251,244,0.95)]"
-                  style={{ fontFamily: 'var(--font-script)' }}
-                >
-                  {sharedCard.scriptTitle}
-                </h3>
-                <span className="mt-[2.2cqw] h-[1px] w-[16.5cqw] bg-[#B5842C]/80" />
-                <p className="mt-[2.4cqw] max-w-[84cqw] font-serif text-[4cqw] font-semibold italic leading-[1.32] text-[#0C2142] drop-shadow-[0_1px_8px_rgba(255,251,244,0.92)]">
-                  {sharedCard.body}
-                </p>
-              </div>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-[10%] bg-gradient-to-t from-[#FFF9EF]/88 via-[#FFF9EF]/45 to-transparent"
-              />
-              <span className="pointer-events-none absolute inset-x-0 bottom-[2.8cqw] text-center text-[2.6cqw] font-semibold tracking-wide text-[#0C2142]/90">
-                jesushacetodonuevo.cl
-              </span>
             </div>
 
             <div className="shrink-0 border-t border-[#BAD4F5]/14 bg-[#071528] p-3.5">
